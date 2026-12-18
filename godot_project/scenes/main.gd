@@ -1,19 +1,23 @@
 extends Node
 
 ## Root Vertical-Slice Coordinator:
-## - Manages Exploration <-> Battle scene transitions
+## - Manages Exploration <-> Battle scene transitions with smooth screen fade
 ## - Provides WebGL2 Click-to-Start AudioContext unlock gate
 ## - Handles 1/2/3/4/M/H debug & QoL hotkeys + toast notifications
 
 const TOWN_SCENE: PackedScene = preload("res://scenes/world/town.tscn")
 const BATTLE_SCENE: PackedScene = preload("res://scenes/battle/battle_stage.tscn")
+const FADE_OUT_SEC: float = 0.18
+const FADE_IN_SEC: float = 0.22
 
 var _active_scene: Node
 var _in_battle: bool = false
 var _started: bool = false
+var _transitioning: bool = false
 var _toast_timer: float = 0.0
 
 @onready var _scene_root: Node = $SceneRoot
+@onready var _transition_fade: ColorRect = $GlobalUI/TransitionFade as ColorRect
 @onready var _start_overlay: Control = $GlobalUI/StartOverlay as Control
 @onready var _start_button: Button = $GlobalUI/StartOverlay/CenterBox/VBox/StartButton as Button
 @onready var _help_panel: PanelContainer = $GlobalUI/HelpPanel as PanelContainer
@@ -24,11 +28,15 @@ var _toast_timer: float = 0.0
 func _ready() -> void:
 	EventBus.battle_requested.connect(_on_battle_requested)
 	EventBus.battle_finished.connect(_on_battle_finished)
+	EventBus.dialogue_ended.connect(_on_dialogue_ended)
 	EventBus.toast_requested.connect(_show_toast)
 	_start_button.pressed.connect(_dismiss_start_overlay)
 
 	_help_panel.visible = false
 	_toast_label.visible = false
+	if _transition_fade != null:
+		_transition_fade.visible = false
+		_transition_fade.color = Color(0.05, 0.04, 0.08, 0.0)
 	GameState.input_locked = true
 	_load_town()
 
@@ -48,6 +56,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				_dismiss_start_overlay()
 		return
 
+	if _transitioning:
+		return
+
 	if event is InputEventKey:
 		var key_ev := event as InputEventKey
 		if not key_ev.pressed or key_ev.echo:
@@ -55,8 +66,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		match key_ev.keycode:
 			KEY_1:
 				if _in_battle:
-					_load_town()
-					_show_toast("[Debug 1] Returned to Mossbrook Hamlet.")
+					_transition_to_town("[Debug 1] Returned to Mossbrook Hamlet.")
 			KEY_2:
 				if not _in_battle and not GameState.input_locked:
 					GameState.start_boss_battle()
@@ -90,26 +100,80 @@ func _load_town() -> void:
 	_scene_root.add_child(_active_scene)
 
 
-func _on_battle_requested(encounter: EncounterData) -> void:
-	if _in_battle:
-		return
+func _load_battle(encounter: EncounterData) -> void:
 	_clear_active_scene()
 	_in_battle = true
-	GameState.input_locked = false
 	var stage: BattleStage = BATTLE_SCENE.instantiate() as BattleStage
 	stage.setup_encounter(encounter)
 	_active_scene = stage
 	_scene_root.add_child(_active_scene)
 
 
+func _on_battle_requested(encounter: EncounterData) -> void:
+	if _in_battle or _transitioning:
+		return
+	_transition_to_battle(encounter)
+
+
 func _on_battle_finished(victory: bool, retreated: bool) -> void:
-	_load_town()
+	if _transitioning:
+		return
+	var msg: String = "Rested at the inn hearth. Ready to try again!"
 	if victory:
-		_show_toast("Victory! Ironhorn Sentinel defeated — talk to Elder Rowan!")
+		msg = "Victory! Ironhorn Sentinel defeated — talk to Elder Rowan!"
 	elif retreated:
-		_show_toast("Retreated safely to Mossbrook Hamlet.")
-	else:
-		_show_toast("Rested at the inn hearth. Ready to try again!")
+		msg = "Retreated safely to Mossbrook Hamlet."
+	_transition_to_town(msg)
+
+
+func _on_dialogue_ended() -> void:
+	if _transitioning or not _started:
+		GameState.input_locked = true
+
+
+func _transition_to_battle(encounter: EncounterData) -> void:
+	await _run_fade_transition(func() -> void:
+		_load_battle(encounter)
+	)
+
+
+func _transition_to_town(toast_message: String) -> void:
+	await _run_fade_transition(func() -> void:
+		_load_town()
+	)
+	if not toast_message.is_empty():
+		_show_toast(toast_message)
+
+
+func _run_fade_transition(swap_fn: Callable) -> void:
+	_transitioning = true
+	GameState.input_locked = true
+	if _transition_fade == null or not is_inside_tree():
+		swap_fn.call()
+		_transitioning = false
+		if _started:
+			GameState.input_locked = false
+		return
+
+	_transition_fade.visible = true
+	_transition_fade.mouse_filter = Control.MOUSE_FILTER_STOP
+	_transition_fade.color = Color(0.05, 0.04, 0.08, 0.0)
+
+	var fade_out: Tween = create_tween()
+	fade_out.tween_property(_transition_fade, "color:a", 1.0, FADE_OUT_SEC)
+	await fade_out.finished
+
+	swap_fn.call()
+
+	var fade_in: Tween = create_tween()
+	fade_in.tween_property(_transition_fade, "color:a", 0.0, FADE_IN_SEC)
+	await fade_in.finished
+
+	_transition_fade.visible = false
+	_transition_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_transitioning = false
+	if _started:
+		GameState.input_locked = false
 
 
 func _clear_active_scene() -> void:

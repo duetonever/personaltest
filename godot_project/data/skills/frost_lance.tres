@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/skill_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "frost_lance"
+display_name = "Frost Lance"
+description = "Piercing rime shard that cracks Frost weaknesses (4 MP)."
+kind = 1
+element = 2
+mp_cost = 4
+power_multiplier = 1.25
+flat_bonus = 5
+shield_damage = 1
+vfx_color = Color(0.55, 0.9, 1, 1)

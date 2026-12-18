@@ -2,6 +2,7 @@ class_name DialogueBoxUI
 extends CanvasLayer
 
 ## Pixel-art 640x360 RPG Dialogue UI powered by Godot Dialogue Manager.
+## Supports clean keyboard (Up/Down/W/S + Enter/E/Space) and mouse choice menus.
 
 const CHARS_PER_SEC: float = 48.0
 
@@ -11,6 +12,10 @@ var _is_open: bool = false
 var _typing: bool = false
 var _char_accum: float = 0.0
 var _awaiting_choice: bool = false
+var _choice_buttons: Array[Button] = []
+var _choice_texts: Array[String] = []
+var _choice_next_ids: Array[String] = []
+var _selected_choice_idx: int = 0
 
 @onready var _panel: PanelContainer = $Root/DialogPanel as PanelContainer
 @onready var _speaker_label: Label = $Root/DialogPanel/Margin/VBox/SpeakerLabel as Label
@@ -53,6 +58,23 @@ func _process(delta: float) -> void:
 		_finish_typing()
 	else:
 		_body_label.visible_characters = target_chars
+
+
+func _input(event: InputEvent) -> void:
+	if not _is_open or not _awaiting_choice or _typing or _choice_buttons.is_empty():
+		return
+	if event.is_action_pressed("ui_up") or event.is_action_pressed("move_up"):
+		_select_choice((_selected_choice_idx - 1 + _choice_buttons.size()) % _choice_buttons.size())
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("ui_down") or event.is_action_pressed("move_down"):
+		_select_choice((_selected_choice_idx + 1) % _choice_buttons.size())
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
+		get_viewport().set_input_as_handled()
+		var idx: int = clampi(_selected_choice_idx, 0, _choice_next_ids.size() - 1)
+		_on_choice_selected(_choice_next_ids[idx])
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -102,26 +124,60 @@ func _finish_typing() -> void:
 func _show_choices(responses: Array) -> void:
 	_clear_choices()
 	_awaiting_choice = true
-	_hint_label.text = "Select an option:"
+	_hint_label.text = "[Up/Down] Select  |  [E / Enter] Confirm"
 	for idx in range(responses.size()):
 		var resp: DialogueResponse = responses[idx] as DialogueResponse
 		if resp == null or not resp.is_allowed:
 			continue
+		var choice_idx: int = _choice_buttons.size()
 		var btn := Button.new()
-		btn.text = "> " + resp.text
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.add_theme_font_size_override("font_size", 11)
 		btn.pressed.connect(_on_choice_selected.bind(resp.next_id))
+		btn.mouse_entered.connect(_select_choice.bind(choice_idx))
+		btn.focus_entered.connect(_on_choice_focused.bind(choice_idx))
 		_choices_box.add_child(btn)
-		if idx == 0:
-			btn.grab_focus()
+		_choice_buttons.append(btn)
+		_choice_texts.append(resp.text)
+		_choice_next_ids.append(resp.next_id)
+	if not _choice_buttons.is_empty():
+		_select_choice(0)
+
+
+func _select_choice(idx: int) -> void:
+	if _choice_buttons.is_empty():
+		return
+	_selected_choice_idx = clampi(idx, 0, _choice_buttons.size() - 1)
+	_refresh_choice_labels()
+	_choice_buttons[_selected_choice_idx].grab_focus()
+
+
+func _on_choice_focused(idx: int) -> void:
+	if idx < 0 or idx >= _choice_buttons.size():
+		return
+	if _selected_choice_idx != idx:
+		_selected_choice_idx = idx
+		_refresh_choice_labels()
+
+
+func _refresh_choice_labels() -> void:
+	for i in range(_choice_buttons.size()):
+		var prefix: String = "> " if i == _selected_choice_idx else "  "
+		_choice_buttons[i].text = prefix + _choice_texts[i]
 
 
 func _on_choice_selected(next_id: String) -> void:
+	if not _awaiting_choice:
+		return
+	_awaiting_choice = false
 	_advance_to(next_id)
 
 
 func _clear_choices() -> void:
+	_choice_buttons.clear()
+	_choice_texts.clear()
+	_choice_next_ids.clear()
+	_selected_choice_idx = 0
 	for child in _choices_box.get_children():
 		child.queue_free()
 

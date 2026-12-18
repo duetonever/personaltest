@@ -45,6 +45,13 @@ func heal_party() -> void:
 	EventBus.toast_requested.emit("Aria fully rested! HP/MP & Tonics restored.")
 
 
+func add_tonics(amount: int = 1) -> void:
+	if amount <= 0:
+		return
+	tonic_count += amount
+	EventBus.party_status_changed.emit()
+
+
 func start_boss_battle() -> void:
 	if boss_encounter == null:
 		boss_encounter = load(BOSS_ENCOUNTER_PATH) as EncounterData

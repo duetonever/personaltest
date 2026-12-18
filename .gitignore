@@ -12,6 +12,7 @@ web/dist/
 # Heavy raw AI art & vendor repos (reproducible via scripts)
 assets_pipeline/vendor/
 assets_pipeline/raw_nb3/
+assets_pipeline/art_work/
 
 # OS & Editor junk
 .DS_Store

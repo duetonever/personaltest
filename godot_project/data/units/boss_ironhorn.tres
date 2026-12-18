@@ -16,4 +16,6 @@ defense = 7
 speed = 10
 is_player = false
 sprite_sheet_path = "res://assets/sprites/boss_ironhorn_idle.png"
+max_shields = 3
+weaknesses = Array[int]([2, 3])
 skills = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4")])

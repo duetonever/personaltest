@@ -39,6 +39,14 @@ func set_prompt_visible(show_prompt: bool) -> void:
 	_prompt_label.visible = show_prompt
 
 
+func face_towards(target_pos: Vector2) -> void:
+	var diff: Vector2 = target_pos - position
+	if diff.length_squared() < 0.01:
+		return
+	facing_dir = _dir_from_vector(diff)
+	_update_frame()
+
+
 func trigger_interact() -> void:
 	EventBus.dialogue_requested.emit(dialogue_path, dialogue_title)
 
@@ -72,3 +80,11 @@ func _sync_depth() -> void:
 		mat.set_shader_parameter("actor_depth", sort_d)
 		mat.set_shader_parameter("is_player", false)
 		mat.set_shader_parameter("depth_v2", true)
+
+
+func _dir_from_vector(diff: Vector2) -> int:
+	# Maps 2D delta onto iso8 sheet rows: 0=N, 1=NE, 2=E, 3=SE, 4=S, 5=NW, 6=W, 7=SW
+	var ang: float = atan2(diff.y * 1.35, diff.x)
+	var sector: int = int(round((ang / (PI * 0.25)) + 8.0)) % 8
+	var cw_to_row: PackedInt32Array = PackedInt32Array([2, 3, 4, 7, 6, 5, 0, 1])
+	return cw_to_row[sector]

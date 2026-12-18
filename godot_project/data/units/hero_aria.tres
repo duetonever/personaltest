@@ -1,10 +1,11 @@
-[gd_resource type="Resource" script_class="UnitData" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="UnitData" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://core/data/unit_data.gd" id="1"]
 [ext_resource type="Script" path="res://core/data/skill_data.gd" id="2"]
 [ext_resource type="Resource" path="res://data/skills/basic_strike.tres" id="3"]
 [ext_resource type="Resource" path="res://data/skills/azure_slash.tres" id="4"]
 [ext_resource type="Resource" path="res://data/skills/guard_stance.tres" id="5"]
+[ext_resource type="Resource" path="res://data/skills/frost_lance.tres" id="6"]
 
 [resource]
 script = ExtResource("1")
@@ -17,4 +18,6 @@ defense = 9
 speed = 14
 is_player = true
 sprite_sheet_path = "res://assets/sprites/hero_aria_idle.png"
-skills = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5")])
+max_shields = 0
+weaknesses = Array[int]([])
+skills = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6")])

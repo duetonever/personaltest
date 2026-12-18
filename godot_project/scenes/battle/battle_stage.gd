@@ -2,7 +2,8 @@ class_name BattleStage
 extends Node2D
 
 ## Turn-based Battle Presentation Stage subscribing to pure BattleEngine events.
-## Uses WebGL2-safe Tween lunges, CPUParticles2D, 50ms hitstop, hit-flash shader, and camera shake.
+## Uses WebGL2-safe Tween lunges, CPUParticles2D, 50ms hitstop, hit-flash shader,
+## Break flash & popups, Boost BP toggle, and Phase 2 Telegraph warning banner.
 
 var _encounter: EncounterData
 var _engine := BattleEngine.new()
@@ -11,6 +12,7 @@ var _hero_home: Vector2 = Vector2(182.0, 246.0)
 var _enemy_home: Vector2 = Vector2(458.0, 240.0)
 var _idle_frame: int = 0
 var _idle_timer: float = 0.0
+var _pulse_time: float = 0.0
 
 @onready var _backdrop: Sprite2D = $Backdrop as Sprite2D
 @onready var _hero_sprite: Sprite2D = $Arena/HeroSprite as Sprite2D
@@ -18,11 +20,24 @@ var _idle_timer: float = 0.0
 @onready var _burst_vfx: CPUParticles2D = $Arena/BurstVFX as CPUParticles2D
 @onready var _camera: Camera2D = $BattleCamera as Camera2D
 @onready var _popups: Node2D = $Arena/Popups as Node2D
-@onready var _log_label: Label = $BattleUI/TopBanner/LogLabel as Label
-@onready var _hero_stats: Label = $BattleUI/BottomBar/HBox/HeroStatsBox/HeroStatsLabel as Label
-@onready var _enemy_stats: Label = $BattleUI/TopBanner/EnemyStatsLabel as Label
+@onready var _break_flash: ColorRect = $BattleUI/BreakFlash as ColorRect
+@onready var _log_label: Label = $BattleUI/TopBanner/TopHBox/LogLabel as Label
+@onready var _enemy_name_label: Label = $BattleUI/TopBanner/TopHBox/EnemyBox/EnemyHeader/EnemyNameLabel as Label
+@onready var _enemy_shield_label: Label = $BattleUI/TopBanner/TopHBox/EnemyBox/EnemyHeader/EnemyShieldLabel as Label
+@onready var _enemy_hp_bar: ProgressBar = $BattleUI/TopBanner/TopHBox/EnemyBox/EnemyHpBar as ProgressBar
+@onready var _enemy_hp_text: Label = $BattleUI/TopBanner/TopHBox/EnemyBox/EnemyHpBar/EnemyHpText as Label
+@onready var _telegraph_banner: PanelContainer = $BattleUI/TelegraphBanner as PanelContainer
+@onready var _telegraph_label: Label = $BattleUI/TelegraphBanner/TelegraphLabel as Label
+@onready var _hero_name_label: Label = $BattleUI/BottomBar/HBox/HeroStatsBox/HeroHeader/HeroNameLabel as Label
+@onready var _hero_bp_label: Label = $BattleUI/BottomBar/HBox/HeroStatsBox/HeroHeader/HeroBpLabel as Label
+@onready var _hero_hp_bar: ProgressBar = $BattleUI/BottomBar/HBox/HeroStatsBox/HeroHpBar as ProgressBar
+@onready var _hero_hp_text: Label = $BattleUI/BottomBar/HBox/HeroStatsBox/HeroHpBar/HeroHpText as Label
+@onready var _hero_mp_bar: ProgressBar = $BattleUI/BottomBar/HBox/HeroStatsBox/HeroMpBar as ProgressBar
+@onready var _hero_mp_text: Label = $BattleUI/BottomBar/HBox/HeroStatsBox/HeroMpBar/HeroMpText as Label
 @onready var _btn_strike: Button = $BattleUI/BottomBar/HBox/Commands/Row1/BtnStrike as Button
+@onready var _btn_frost: Button = $BattleUI/BottomBar/HBox/Commands/Row1/BtnFrost as Button
 @onready var _btn_skill: Button = $BattleUI/BottomBar/HBox/Commands/Row1/BtnSkill as Button
+@onready var _btn_boost: Button = $BattleUI/BottomBar/HBox/Commands/Row2/BtnBoost as Button
 @onready var _btn_guard: Button = $BattleUI/BottomBar/HBox/Commands/Row2/BtnGuard as Button
 @onready var _btn_tonic: Button = $BattleUI/BottomBar/HBox/Commands/Row2/BtnTonic as Button
 @onready var _btn_retreat: Button = $BattleUI/BottomBar/HBox/Commands/Row2/BtnRetreat as Button
@@ -47,6 +62,7 @@ func _ready() -> void:
 	_hero_sprite.position = _hero_home
 	_enemy_sprite.position = _enemy_home
 	_wire_buttons()
+	_wire_focus_neighbors()
 
 	var init_events: Array[BattleEvent] = _engine.setup(
 		hero_data,
@@ -59,6 +75,7 @@ func _ready() -> void:
 	)
 	_refresh_ui()
 	_play_events(init_events)
+	_focus_default_command()
 
 
 func _process(delta: float) -> void:
@@ -70,13 +87,68 @@ func _process(delta: float) -> void:
 		_hero_sprite.region_rect = Rect2(_idle_frame * 64, 2 * 64, 64, 64)
 		_enemy_sprite.region_rect = Rect2(_idle_frame * 64, 6 * 64, 64, 64)
 
+	if _telegraph_banner.visible:
+		_pulse_time += delta * 6.0
+		var alpha: float = 0.78 + 0.22 * sin(_pulse_time)
+		_telegraph_banner.modulate = Color(1.0, 1.0, 1.0, alpha)
+	else:
+		_pulse_time = 0.0
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _busy or _engine.phase != BattleEngine.Phase.PLAYER_TURN:
+		return
+	if event is InputEventKey:
+		var k := event as InputEventKey
+		if not k.pressed or k.echo:
+			return
+		if k.keycode == KEY_B and _engine.can_boost():
+			_engine.toggle_boost()
+			_refresh_ui()
+			get_viewport().set_input_as_handled()
+
 
 func _wire_buttons() -> void:
 	_btn_strike.pressed.connect(_on_skill_pressed.bind(0))
 	_btn_skill.pressed.connect(_on_skill_pressed.bind(1))
 	_btn_guard.pressed.connect(_on_skill_pressed.bind(2))
+	_btn_frost.pressed.connect(_on_skill_pressed.bind(3))
+	_btn_boost.pressed.connect(_on_boost_pressed)
 	_btn_tonic.pressed.connect(_on_tonic_pressed)
 	_btn_retreat.pressed.connect(_on_retreat_pressed)
+
+
+func _wire_focus_neighbors() -> void:
+	_btn_strike.focus_neighbor_right = _btn_frost.get_path()
+	_btn_strike.focus_neighbor_bottom = _btn_boost.get_path()
+	_btn_frost.focus_neighbor_left = _btn_strike.get_path()
+	_btn_frost.focus_neighbor_right = _btn_skill.get_path()
+	_btn_frost.focus_neighbor_bottom = _btn_guard.get_path()
+	_btn_skill.focus_neighbor_left = _btn_frost.get_path()
+	_btn_skill.focus_neighbor_bottom = _btn_tonic.get_path()
+
+	_btn_boost.focus_neighbor_top = _btn_strike.get_path()
+	_btn_boost.focus_neighbor_right = _btn_guard.get_path()
+	_btn_guard.focus_neighbor_top = _btn_frost.get_path()
+	_btn_guard.focus_neighbor_left = _btn_boost.get_path()
+	_btn_guard.focus_neighbor_right = _btn_tonic.get_path()
+	_btn_tonic.focus_neighbor_top = _btn_skill.get_path()
+	_btn_tonic.focus_neighbor_left = _btn_guard.get_path()
+	_btn_tonic.focus_neighbor_right = _btn_retreat.get_path()
+	_btn_retreat.focus_neighbor_top = _btn_skill.get_path()
+	_btn_retreat.focus_neighbor_left = _btn_tonic.get_path()
+
+
+func _focus_default_command() -> void:
+	if is_inside_tree() and not _btn_strike.disabled:
+		_btn_strike.grab_focus()
+
+
+func _on_boost_pressed() -> void:
+	if _busy or _engine.phase != BattleEngine.Phase.PLAYER_TURN:
+		return
+	_engine.set_boost_armed(_btn_boost.button_pressed)
+	_refresh_ui()
 
 
 func _on_skill_pressed(skill_idx: int) -> void:
@@ -126,6 +198,7 @@ func _run_player_sequence(events: Array[BattleEvent]) -> void:
 	else:
 		_busy = false
 		_refresh_ui()
+		_focus_default_command()
 
 
 func _play_events(events: Array[BattleEvent]) -> void:
@@ -137,15 +210,42 @@ func _play_events(events: Array[BattleEvent]) -> void:
 				_log_label.text = ev.label
 				if ev.actor_is_player != ev.target_is_player:
 					await _animate_lunge(ev.actor_is_player)
+			BattleEvent.Type.BOOST_USED:
+				_spawn_vfx(true, ev.color)
+				_spawn_popup(true, ev.label, ev.color, 13, Vector2(-18.0, -76.0))
+			BattleEvent.Type.SHIELD_DAMAGED:
+				_spawn_popup(false, ev.label, ev.color, 12, Vector2(-24.0, -82.0))
+			BattleEvent.Type.ENEMY_BROKEN:
+				_log_label.text = ev.label
+				_play_sfx(_sfx_hit)
+				_spawn_vfx(false, ev.color)
+				_spawn_popup(false, "BREAK!!", ev.color, 18, Vector2(-34.0, -96.0))
+				await _animate_break_flash()
+			BattleEvent.Type.ENEMY_STUNNED, BattleEvent.Type.ENEMY_RECOVERED:
+				_log_label.text = ev.label
+				var tag: String = (
+					"STUNNED!"
+					if ev.type == BattleEvent.Type.ENEMY_STUNNED
+					else "SHIELDS UP!"
+				)
+				_spawn_popup(false, tag, ev.color, 13)
+				await get_tree().create_timer(0.32).timeout
+			BattleEvent.Type.BOSS_ENRAGED:
+				_log_label.text = ev.label
+				_spawn_vfx(false, ev.color)
+				_spawn_popup(false, "PHASE 2!", ev.color, 15, Vector2(-32.0, -86.0))
+				await get_tree().create_timer(0.32).timeout
+			BattleEvent.Type.BOSS_TELEGRAPH:
+				_log_label.text = ev.label
 			BattleEvent.Type.DAMAGE_DEALT:
 				_play_sfx(_sfx_hit)
 				_spawn_vfx(ev.target_is_player, ev.color)
-				_spawn_popup(ev.target_is_player, ev.label, ev.color)
+				_spawn_popup(ev.target_is_player, ev.label, ev.color, 15)
 				await _animate_hit_feedback(ev.target_is_player)
 			BattleEvent.Type.HEAL_APPLIED, BattleEvent.Type.MP_RESTORED, BattleEvent.Type.GUARD_RAISED:
 				_play_sfx(_sfx_heal)
 				_spawn_vfx(ev.target_is_player, ev.color)
-				_spawn_popup(ev.target_is_player, ev.label, ev.color)
+				_spawn_popup(ev.target_is_player, ev.label, ev.color, 13)
 				await get_tree().create_timer(0.28).timeout
 			BattleEvent.Type.BATTLE_WON, BattleEvent.Type.BATTLE_LOST:
 				_log_label.text = ev.label
@@ -178,6 +278,17 @@ func _animate_hit_feedback(target_is_player: bool) -> void:
 	await shake_tw.finished
 
 
+func _animate_break_flash() -> void:
+	_break_flash.color = Color(1.0, 0.9, 0.45, 0.42)
+	var tw: Tween = create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(_break_flash, "color:a", 0.0, 0.34).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(_camera, "offset", Vector2(7.0, -4.0), 0.05)
+	tw.chain().tween_property(_camera, "offset", Vector2(-6.0, 3.0), 0.05)
+	tw.chain().tween_property(_camera, "offset", Vector2.ZERO, 0.08)
+	await tw.finished
+
+
 func _spawn_vfx(target_is_player: bool, col: Color) -> void:
 	var pos: Vector2 = (_hero_home if target_is_player else _enemy_home) + Vector2(0.0, -22.0)
 	_burst_vfx.position = pos
@@ -186,20 +297,26 @@ func _spawn_vfx(target_is_player: bool, col: Color) -> void:
 	_burst_vfx.emitting = true
 
 
-func _spawn_popup(target_is_player: bool, text: String, col: Color) -> void:
+func _spawn_popup(
+	target_is_player: bool,
+	text: String,
+	col: Color,
+	font_size: int = 14,
+	offset: Vector2 = Vector2(-18.0, -64.0)
+) -> void:
 	var lbl := Label.new()
 	lbl.text = text
 	lbl.add_theme_color_override("font_color", col)
-	lbl.add_theme_color_override("font_outline_color", Color(0.1, 0.07, 0.12, 1.0))
+	lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.1, 1.0))
 	lbl.add_theme_constant_override("outline_size", 3)
-	lbl.add_theme_font_size_override("font_size", 14)
-	var base: Vector2 = (_hero_home if target_is_player else _enemy_home) + Vector2(-18.0, -64.0)
+	lbl.add_theme_font_size_override("font_size", font_size)
+	var base: Vector2 = (_hero_home if target_is_player else _enemy_home) + offset
 	lbl.position = base
 	_popups.add_child(lbl)
 	var tw: Tween = create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(lbl, "position:y", base.y - 26.0, 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(lbl, "modulate:a", 0.0, 0.65).set_delay(0.2)
+	tw.tween_property(lbl, "position:y", base.y - 28.0, 0.72).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "modulate:a", 0.0, 0.72).set_delay(0.24)
 	tw.finished.connect(lbl.queue_free)
 
 
@@ -211,27 +328,56 @@ func _play_sfx(player: AudioStreamPlayer) -> void:
 func _refresh_ui() -> void:
 	if _engine.hero_data == null or _engine.enemy_data == null:
 		return
+
 	var guard_tag: String = " [GUARD]" if _engine.hero_guarding else ""
-	_hero_stats.text = (
-		"%s%s\nHP: %d / %d\nMP: %d / %d"
-		% [
-			_engine.hero_data.display_name,
-			guard_tag,
-			_engine.hero_hp,
-			_engine.hero_data.max_hp,
-			_engine.hero_mp,
-			_engine.hero_data.max_mp,
-		]
-	)
-	_enemy_stats.text = "%s  HP %d / %d" % [
-		_engine.enemy_data.display_name,
-		_engine.enemy_hp,
-		_engine.enemy_data.max_hp,
-	]
+	var boost_tag: String = " [BOOST]" if _engine.boost_armed else ""
+	_hero_name_label.text = "%s%s%s" % [_engine.hero_data.display_name, guard_tag, boost_tag]
+	_hero_bp_label.text = "[BP:%d/%d]" % [_engine.hero_bp, BattleEngine.MAX_BP]
+	_hero_hp_bar.max_value = float(_engine.hero_data.max_hp)
+	_hero_hp_bar.value = float(_engine.hero_hp)
+	_hero_hp_text.text = "HP %d / %d" % [_engine.hero_hp, _engine.hero_data.max_hp]
+	_hero_mp_bar.max_value = float(_engine.hero_data.max_mp)
+	_hero_mp_bar.value = float(_engine.hero_mp)
+	_hero_mp_text.text = "MP %d / %d" % [_engine.hero_mp, _engine.hero_data.max_mp]
+
+	var enrage_tag: String = " [P2]" if _engine.enemy_enraged else ""
+	_enemy_name_label.text = "%s%s" % [_engine.enemy_data.display_name, enrage_tag]
+	if _engine.enemy_broken:
+		_enemy_shield_label.text = "[BROKEN! 1.5x]"
+		_enemy_shield_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.25, 1.0))
+		_enemy_sprite.modulate = Color(1.0, 0.9, 0.65, 1.0)
+	else:
+		var weak_txt: String = _engine.enemy_data.format_weaknesses()
+		_enemy_shield_label.text = "[S:%d] Wk:%s" % [_engine.enemy_shields, weak_txt]
+		_enemy_shield_label.add_theme_color_override("font_color", Color(0.98, 0.86, 0.48, 1.0))
+		_enemy_sprite.modulate = (
+			Color(1.0, 0.78, 0.74, 1.0) if _engine.enemy_telegraphing else Color.WHITE
+		)
+
+	_enemy_hp_bar.max_value = float(_engine.enemy_data.max_hp)
+	_enemy_hp_bar.value = float(_engine.enemy_hp)
+	_enemy_hp_text.text = "HP %d / %d" % [_engine.enemy_hp, _engine.enemy_data.max_hp]
+
+	_telegraph_banner.visible = _engine.enemy_telegraphing and not _engine.enemy_broken
+	if _telegraph_banner.visible:
+		var heavy_name: String = _engine.get_telegraph_skill_name()
+		_telegraph_label.text = "! WARNING: %s incoming — Break or Aegis Guard !" % heavy_name
+
 	var can_act: bool = (not _busy) and _engine.phase == BattleEngine.Phase.PLAYER_TURN
 	_btn_strike.disabled = not can_act
+	_btn_frost.visible = _engine.hero_data.skills.size() > 3
+	if _btn_frost.visible:
+		_btn_frost.disabled = not (can_act and _engine.can_use_skill(_engine.hero_data.skills[3]))
 	_btn_skill.disabled = not (can_act and _engine.can_use_skill(_engine.hero_data.skills[1]))
 	_btn_guard.disabled = not can_act
 	_btn_tonic.disabled = not (can_act and _engine.can_use_tonic())
-	_btn_tonic.text = "Maple Tonic (x%d)" % _engine.tonic_count
+	_btn_tonic.text = "Tonic (x%d)" % _engine.tonic_count
 	_btn_retreat.disabled = not (can_act and _encounter.can_retreat)
+
+	_btn_boost.disabled = not (can_act and _engine.can_boost())
+	_btn_boost.set_pressed_no_signal(_engine.boost_armed)
+	_btn_boost.text = "BOOST ON! [B]" if _engine.boost_armed else "Boost +1BP [B]"
+	if _engine.boost_armed:
+		_btn_boost.add_theme_color_override("font_color", Color(1.0, 0.9, 0.35, 1.0))
+	else:
+		_btn_boost.remove_theme_color_override("font_color")

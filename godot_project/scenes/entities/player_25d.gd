@@ -24,7 +24,9 @@ const SHEET_DIR_VECS: Array[Vector2] = [
 
 var _layers: SceneLayers25D
 var _npcs: Array[NpcActor25D] = []
+var _pickups: Array[WorldPickup25D] = []
 var _nearest_npc: NpcActor25D
+var _nearest_pickup: WorldPickup25D
 var _dir_idx: int = 3
 var _anim_frame: int = 0
 var _anim_timer: float = 0.0
@@ -42,9 +44,15 @@ func _ready() -> void:
 	_update_sprite_frame()
 
 
-func bind_world(layers: SceneLayers25D, npcs: Array[NpcActor25D], depth_tex: Texture2D) -> void:
+func bind_world(
+	layers: SceneLayers25D,
+	npcs: Array[NpcActor25D],
+	depth_tex: Texture2D,
+	pickups: Array[WorldPickup25D] = []
+) -> void:
 	_layers = layers
 	_npcs = npcs
+	_pickups = pickups
 	var mat := _sprite.material as ShaderMaterial
 	if mat != null and depth_tex != null:
 		mat.set_shader_parameter("depth_map", depth_tex)
@@ -55,11 +63,20 @@ func _unhandled_input(event: InputEvent) -> void:
 	if GameState.input_locked:
 		_has_target = false
 		return
-	if event.is_action_pressed("interact") and _nearest_npc != null:
-		_has_target = false
-		_nearest_npc.trigger_interact()
-		get_viewport().set_input_as_handled()
-		return
+	if event.is_action_pressed("interact"):
+		if _nearest_npc != null:
+			_has_target = false
+			_face_towards(_nearest_npc.position)
+			_nearest_npc.face_towards(position)
+			_nearest_npc.trigger_interact()
+			get_viewport().set_input_as_handled()
+			return
+		if _nearest_pickup != null:
+			_has_target = false
+			_face_towards(_nearest_pickup.position)
+			_nearest_pickup.trigger_interact()
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
@@ -195,16 +212,36 @@ func _sync_depth() -> void:
 
 
 func _refresh_nearest_npc() -> void:
-	var best: NpcActor25D = null
+	var best_npc: NpcActor25D = null
+	var best_pickup: WorldPickup25D = null
 	var best_dist: float = INF
 	for npc in _npcs:
 		var d: float = position.distance_to(npc.position)
 		if d <= npc.interact_radius and d < best_dist:
 			best_dist = d
-			best = npc
-	_nearest_npc = best
+			best_npc = npc
+			best_pickup = null
+	for pickup in _pickups:
+		var d: float = position.distance_to(pickup.position)
+		if d <= pickup.interact_radius and d < best_dist:
+			best_dist = d
+			best_npc = null
+			best_pickup = pickup
+	_nearest_npc = best_npc
+	_nearest_pickup = best_pickup
 	for npc in _npcs:
 		npc.set_prompt_visible(npc == _nearest_npc and not GameState.input_locked)
+	for pickup in _pickups:
+		pickup.set_prompt_visible(pickup == _nearest_pickup and not GameState.input_locked)
+
+
+func _face_towards(target_pos: Vector2) -> void:
+	var diff: Vector2 = target_pos - position
+	if diff.length_squared() < 0.01:
+		return
+	_dir_idx = _dir_from_vector(diff)
+	GameState.player_town_dir = _dir_idx
+	_update_sprite_frame()
 
 
 func _dir_from_axes(ix: int, iy: int) -> int:
@@ -213,7 +250,8 @@ func _dir_from_axes(ix: int, iy: int) -> int:
 
 
 func _dir_from_vector(diff: Vector2) -> int:
+	# Maps 2D delta onto iso8 sheet rows: 0=N, 1=NE, 2=E, 3=SE, 4=S, 5=NW, 6=W, 7=SW
 	var ang: float = atan2(diff.y * 1.35, diff.x)
-	var sector: int = int(round(((PI * 0.5 - ang) / (PI * 0.25)) + 8.0)) % 8
-	var sector_to_row: PackedInt32Array = PackedInt32Array([0, 1, 2, 3, 4, 7, 6, 5])
-	return sector_to_row[sector]
+	var sector: int = int(round((ang / (PI * 0.25)) + 8.0)) % 8
+	var cw_to_row: PackedInt32Array = PackedInt32Array([2, 3, 4, 7, 6, 5, 0, 1])
+	return cw_to_row[sector]

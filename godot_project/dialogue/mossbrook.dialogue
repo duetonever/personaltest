@@ -1,15 +1,21 @@
 ~ elder_rowan
 if GameState.boss_defeated:
-	Elder Rowan: You bested the Ironhorn Sentinel across the creek! Mossbrook sleeps peacefully tonight.
-	Elder Rowan: Let me brew you warm maple tea anyway.
+	Elder Rowan: You shattered the Ironhorn Sentinel's ward across the creek! Mossbrook sleeps peacefully tonight.
+	Elder Rowan: Let me brew you warm maple tea anyway — you've earned every drop.
 	do GameState.heal_party()
 	=> END
 else:
 	Elder Rowan: Welcome to Mossbrook Hamlet, Aria. Notice how the autumn maple canopy parts as you walk beneath it?
-	Elder Rowan: Cross the stone bridge to the east terrace — the Ironhorn Sentinel awaits a worthy challenger.
+	Elder Rowan: Beyond the stone bridge stands the Ironhorn Sentinel — guarded by 3 Shields weak to Arcane and Frost.
+	- Ask for combat tactics against the Sentinel
+		Elder Rowan: Strike with Frost Lance (-1 Shield) or Azure Tempest (-2 Shields) to shatter all 3 Shields and trigger BREAK!
+		Elder Rowan: A Broken foe loses its next turn and takes 1.5x damage. Spend +1 Boost Point (BP) to amplify power and crack an extra Shield.
+		Elder Rowan: Watch closely below half HP — when the Sentinel telegraphs an enraged Ironhorn Cleave, BREAK it or brace with Aegis Guard!
+		Elder Rowan: Oh, and old rangers used to tuck spare Maple Tonics beneath the overhanging autumn maple boughs nearby.
+		=> END
 	- Rest by the inn hearth (Restore HP/MP & Tonics)
 		do GameState.heal_party()
-		Elder Rowan: Your strength is restored. Good luck across the bridge!
+		Elder Rowan: Your strength is restored. Good luck across the stone bridge!
 		=> END
 	- I'm ready to explore
 		Elder Rowan: Press [L] anytime to inspect our 2.5D Walk SDF, Depth X-Ray, and Water layers.
@@ -17,7 +23,7 @@ else:
 
 ~ ironhorn_sentinel
 if GameState.boss_defeated:
-	Ironhorn Sentinel: My halberd bows to your blade, Aria. Shall we spar once more?
+	Ironhorn Sentinel: My halberd bows to your blade, Aria. Few shatter my 3 Shields so cleanly. Shall we spar once more?
 	- Accept rematch
 		do GameState.start_boss_battle()
 		=> END
@@ -25,11 +31,21 @@ if GameState.boss_defeated:
 		Ironhorn Sentinel: Return whenever your steel longs for a duel.
 		=> END
 else:
-	Ironhorn Sentinel: Halt, traveler! None pass the eastern sanctuary without surviving my Ironhorn Cleave.
+	Ironhorn Sentinel: Halt, traveler! My warded armor holds 3 Shields — none cross the eastern sanctuary without surviving Ironhorn Cleave!
 	- Draw blade and challenge the Sentinel!
-		Ironhorn Sentinel: Bold spirit! Show me your Azure Tempest!
+		Ironhorn Sentinel: Bold spirit! Let us see if your Arcane and Frost arts can BREAK my guard!
 		do GameState.start_boss_battle()
 		=> END
 	- Step back and prepare first
-		Ironhorn Sentinel: Wise. Elder Rowan by the inn can replenish your tonics.
+		Ironhorn Sentinel: Wise. Speak with Elder Rowan by the inn to study my weaknesses and replenish your tonics.
 		=> END
+
+~ maple_cache_found
+Narrator: Beneath the crimson maple canopy, you uncover a moss-wrapped cedar cache containing a fresh Maple Tonic and a folded ranger's note.
+Ranger's Note: "Left a spare tonic beneath the overhanging maple. Remember: Frost Lance and Azure Tempest crack the Sentinel's 3 Shields — save Boost (+1 BP) for BREAK or the enraged Cleave!"
+=> END
+
+~ maple_cache_empty
+Narrator: The hidden cedar cache beneath the maple boughs is empty, save for the ranger's weathered note.
+Ranger's Note: "Frost Lance (-1 Shield) and Azure Tempest (-2 Shields) shatter the Sentinel's ward. Trigger BREAK for 1.5x damage!"
+=> END

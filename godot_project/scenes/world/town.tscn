@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=25 format=3]
 
 [ext_resource type="Script" path="res://scenes/world/town.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/world/scene_layers_25d.gd" id="2"]
@@ -17,6 +17,7 @@
 [ext_resource type="Shader" path="res://shaders/tilt_shift_atmosphere.gdshader" id="15"]
 [ext_resource type="Script" path="res://addons/phantom_camera/scripts/phantom_camera_host/phantom_camera_host.gd" id="16"]
 [ext_resource type="Script" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd" id="17"]
+[ext_resource type="Script" path="res://scenes/entities/world_pickup_25d.gd" id="18"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_water"]
 shader = ExtResource("3")
@@ -46,6 +47,14 @@ shader = ExtResource("11")
 shader_parameter/depth_map = ExtResource("6")
 shader_parameter/scene_size = Vector2(640, 360)
 shader_parameter/actor_depth = 188.0
+shader_parameter/is_player = false
+shader_parameter/depth_v2 = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cache"]
+shader = ExtResource("11")
+shader_parameter/depth_map = ExtResource("6")
+shader_parameter/scene_size = Vector2(640, 360)
+shader_parameter/actor_depth = 222.0
 shader_parameter/is_player = false
 shader_parameter/depth_v2 = true
 
@@ -156,6 +165,56 @@ theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 10
 text = "[E] Ironhorn Sentinel"
 horizontal_alignment = 1
+
+[node name="MapleCache" type="Node2D" parent="Actors"]
+position = Vector2(244, 222)
+script = ExtResource("18")
+pickup_id = "maple_canopy_cache"
+display_name = "Maple Shrine Cache"
+claimed_display_name = "Opened Maple Cache"
+dialogue_title_unclaimed = "maple_cache_found"
+dialogue_title_claimed = "maple_cache_empty"
+interact_radius = 28.0
+tonic_reward = 1
+
+[node name="Sprite2D" type="Sprite2D" parent="Actors/MapleCache"]
+material = SubResource("ShaderMaterial_cache")
+offset = Vector2(0, -8)
+
+[node name="PromptLabel" type="Label" parent="Actors/MapleCache"]
+offset_left = -64.0
+offset_top = -42.0
+offset_right = 64.0
+offset_bottom = -24.0
+theme_override_colors/font_color = Color(0.68, 0.96, 0.86, 1)
+theme_override_colors/font_outline_color = Color(0.1, 0.08, 0.14, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 10
+text = "[E] Maple Shrine Cache"
+horizontal_alignment = 1
+
+[node name="AmbientVFX" type="Node2D" parent="."]
+
+[node name="LanternGlows" type="Node2D" parent="AmbientVFX"]
+
+[node name="LanternGlow1" type="Sprite2D" parent="AmbientVFX/LanternGlows"]
+z_index = 270
+position = Vector2(186, 218)
+
+[node name="LanternGlow2" type="Sprite2D" parent="AmbientVFX/LanternGlows"]
+z_index = 270
+position = Vector2(324, 158)
+
+[node name="LanternGlow3" type="Sprite2D" parent="AmbientVFX/LanternGlows"]
+z_index = 270
+position = Vector2(452, 196)
+
+[node name="MapleLeaves" type="CPUParticles2D" parent="AmbientVFX"]
+z_index = 350
+position = Vector2(310, 145)
+amount = 18
+lifetime = 7.0
+preprocess = 3.5
 
 [node name="Camera2D" type="Camera2D" parent="."]
 position = Vector2(320, 180)

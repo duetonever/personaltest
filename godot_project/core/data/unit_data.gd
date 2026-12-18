@@ -12,4 +12,23 @@ extends Resource
 @export var speed: int = 12
 @export var is_player: bool = false
 @export var sprite_sheet_path: String = ""
+@export var max_shields: int = 0
+@export var weaknesses: Array[SkillData.Element] = []
 @export var skills: Array[SkillData] = []
+
+
+func is_weak_to(el: SkillData.Element) -> bool:
+	if el == SkillData.Element.NONE:
+		return false
+	return weaknesses.has(el)
+
+
+func format_weaknesses() -> String:
+	if weaknesses.is_empty():
+		return "None"
+	var tags: PackedStringArray = []
+	for el in weaknesses:
+		var tag: String = SkillData.element_short_name(el)
+		if not tag.is_empty():
+			tags.append(tag)
+	return "/".join(tags) if not tags.is_empty() else "None"
