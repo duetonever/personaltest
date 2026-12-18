@@ -7,6 +7,7 @@
 [ext_resource type="Shader" path="res://shaders/hit_flash.gdshader" id="5"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx_hit.wav" id="6"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx_heal.wav" id="7"]
+[ext_resource type="Theme" path="res://assets/ui/storybook_theme.tres" id="8"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hero_flash"]
 shader = ExtResource("5")
@@ -16,70 +17,63 @@ shader_parameter/flash_amount = 0.0
 shader = ExtResource("5")
 shader_parameter/flash_amount = 0.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-content_margin_left = 8.0
-content_margin_top = 4.0
-content_margin_right = 8.0
-content_margin_bottom = 4.0
-bg_color = Color(0.08, 0.1, 0.14, 0.9)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.72, 0.64, 0.44, 0.85)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_telegraph"]
 content_margin_left = 8.0
 content_margin_top = 2.0
 content_margin_right = 8.0
 content_margin_bottom = 2.0
-bg_color = Color(0.36, 0.07, 0.07, 0.94)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(1, 0.68, 0.25, 0.95)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
-bg_color = Color(0.12, 0.13, 0.17, 0.95)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.34, 0.36, 0.42, 0.85)
+bg_color = Color(0.36, 0.08, 0.1, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.72, 0.3, 0.98)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
+anti_aliasing = false
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_hero"]
-bg_color = Color(0.24, 0.78, 0.48, 1)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
+bg_color = Color(0.28, 0.74, 0.5, 1)
+corner_radius_top_left = 1
+corner_radius_top_right = 1
+corner_radius_bottom_right = 1
+corner_radius_bottom_left = 1
+anti_aliasing = false
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mp_hero"]
-bg_color = Color(0.25, 0.62, 0.95, 1)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
+bg_color = Color(0.26, 0.62, 0.92, 1)
+corner_radius_top_left = 1
+corner_radius_top_right = 1
+corner_radius_bottom_right = 1
+corner_radius_bottom_left = 1
+anti_aliasing = false
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_enemy"]
-bg_color = Color(0.86, 0.28, 0.26, 1)
+bg_color = Color(0.84, 0.28, 0.28, 1)
+corner_radius_top_left = 1
+corner_radius_top_right = 1
+corner_radius_bottom_right = 1
+corner_radius_bottom_left = 1
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boost_armed"]
+content_margin_left = 6.0
+content_margin_top = 3.0
+content_margin_right = 6.0
+content_margin_bottom = 3.0
+bg_color = Color(0.42, 0.28, 0.09, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.87, 0.4, 1)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
+anti_aliasing = false
 
 [node name="BattleStage" type="Node2D"]
 script = ExtResource("1")
@@ -92,6 +86,12 @@ centered = false
 position = Vector2(320, 180)
 
 [node name="Arena" type="Node2D" parent="."]
+
+[node name="HeroShadow" type="Sprite2D" parent="Arena"]
+position = Vector2(182, 246)
+
+[node name="EnemyShadow" type="Sprite2D" parent="Arena"]
+position = Vector2(458, 240)
 
 [node name="HeroSprite" type="Sprite2D" parent="Arena"]
 material = SubResource("ShaderMaterial_hero_flash")
@@ -146,7 +146,7 @@ offset_left = 8.0
 offset_top = 6.0
 offset_right = 632.0
 offset_bottom = 52.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+theme = ExtResource("8")
 
 [node name="TopHBox" type="HBoxContainer" parent="BattleUI/TopBanner"]
 layout_mode = 2
@@ -156,7 +156,7 @@ theme_override_constants/separation = 10
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.96, 0.94, 0.88, 1)
+theme_override_colors/font_color = Color(0.957, 0.922, 0.839, 1)
 theme_override_font_sizes/font_size = 10
 text = "Battle Start!"
 autowrap_mode = 2
@@ -179,7 +179,7 @@ text = "Ironhorn Sentinel"
 
 [node name="EnemyShieldLabel" type="Label" parent="BattleUI/TopBanner/TopHBox/EnemyBox/EnemyHeader"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.88, 0.42, 1)
+theme_override_colors/font_color = Color(0.98, 0.86, 0.48, 1)
 theme_override_font_sizes/font_size = 10
 text = "[S:3] Wk:FRS/ARC"
 horizontal_alignment = 2
@@ -187,7 +187,6 @@ horizontal_alignment = 2
 [node name="EnemyHpBar" type="ProgressBar" parent="BattleUI/TopBanner/TopHBox/EnemyBox"]
 custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
-theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_hp_enemy")
 max_value = 140.0
 value = 140.0
@@ -201,7 +200,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_color = Color(1, 0.98, 0.95, 1)
-theme_override_colors/font_outline_color = Color(0.1, 0.06, 0.08, 1)
+theme_override_colors/font_outline_color = Color(0.169, 0.114, 0.125, 1)
 theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 9
 text = "HP 140 / 140"
@@ -214,21 +213,22 @@ offset_left = 104.0
 offset_top = 56.0
 offset_right = 536.0
 offset_bottom = 78.0
+theme = ExtResource("8")
 theme_override_styles/panel = SubResource("StyleBoxFlat_telegraph")
 
 [node name="TelegraphLabel" type="Label" parent="BattleUI/TelegraphBanner"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.84, 0.42, 1)
+theme_override_colors/font_color = Color(1, 0.86, 0.45, 1)
 theme_override_font_sizes/font_size = 10
 text = "! WARNING: Ironhorn Cleave incoming — Break or Guard !"
 horizontal_alignment = 1
 
 [node name="BottomBar" type="PanelContainer" parent="BattleUI"]
 offset_left = 8.0
-offset_top = 274.0
+offset_top = 270.0
 offset_right = 632.0
 offset_bottom = 354.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+theme = ExtResource("8")
 
 [node name="HBox" type="HBoxContainer" parent="BattleUI/BottomBar"]
 layout_mode = 2
@@ -246,7 +246,7 @@ theme_override_constants/separation = 4
 [node name="HeroNameLabel" type="Label" parent="BattleUI/BottomBar/HBox/HeroStatsBox/HeroHeader"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.86, 0.96, 0.94, 1)
+theme_override_colors/font_color = Color(0.957, 0.922, 0.839, 1)
 theme_override_font_sizes/font_size = 10
 text = "Aria"
 
@@ -260,7 +260,6 @@ horizontal_alignment = 2
 [node name="HeroHpBar" type="ProgressBar" parent="BattleUI/BottomBar/HBox/HeroStatsBox"]
 custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
-theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_hp_hero")
 max_value = 110.0
 value = 110.0
@@ -274,7 +273,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_color = Color(0.98, 1, 0.98, 1)
-theme_override_colors/font_outline_color = Color(0.06, 0.1, 0.08, 1)
+theme_override_colors/font_outline_color = Color(0.169, 0.114, 0.125, 1)
 theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 9
 text = "HP 110 / 110"
@@ -284,7 +283,6 @@ vertical_alignment = 1
 [node name="HeroMpBar" type="ProgressBar" parent="BattleUI/BottomBar/HBox/HeroStatsBox"]
 custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
-theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_mp_hero")
 max_value = 30.0
 value = 30.0
@@ -298,12 +296,18 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
-theme_override_colors/font_outline_color = Color(0.06, 0.08, 0.14, 1)
+theme_override_colors/font_outline_color = Color(0.169, 0.114, 0.125, 1)
 theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 9
 text = "MP 30 / 30"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="TurnStatusLabel" type="Label" parent="BattleUI/BottomBar/HBox/HeroStatsBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.91, 0.776, 0.471, 1)
+theme_override_font_sizes/font_size = 9
+text = "> YOUR TURN"
 
 [node name="Commands" type="VBoxContainer" parent="BattleUI/BottomBar/HBox"]
 layout_mode = 2
@@ -342,8 +346,10 @@ theme_override_constants/separation = 4
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 10
+theme_override_styles/pressed = SubResource("StyleBoxFlat_boost_armed")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_boost_armed")
 toggle_mode = true
-text = "Boost [B]"
+text = "Boost +1BP [B]"
 
 [node name="BtnGuard" type="Button" parent="BattleUI/BottomBar/HBox/Commands/Row2"]
 layout_mode = 2

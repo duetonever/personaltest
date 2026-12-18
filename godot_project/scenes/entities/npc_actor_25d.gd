@@ -1,7 +1,11 @@
 class_name NpcActor25D
 extends Node2D
 
-## 2.5D Isometric NPC / Boss Trigger actor with Pixel Barista V2.0 Depth Occlusion.
+## 2.5D Isometric NPC / Boss Trigger actor with Pixel Barista V2.0 Depth Occlusion
+## and grounded pixel contact shadow.
+
+const BRIDGE_VISUAL_ELEV_SCALE: float = 0.25
+const DEPTH_OCCLUDE_SHADER: Shader = preload("res://shaders/actor_depth_occlude.gdshader")
 
 @export var npc_id: String = ""
 @export var display_name: String = "Villager"
@@ -11,10 +15,12 @@ extends Node2D
 @export var interact_radius: float = 34.0
 @export var idle_sheet: Texture2D
 @export var cell_size: Vector2i = Vector2i(64, 64)
+@export var shadow_scale: Vector2 = Vector2.ONE
 
 var _anim_frame: int = 0
 var _anim_timer: float = 0.0
 var _layers: SceneLayers25D
+var _shadow: Sprite2D
 
 @onready var _sprite: Sprite2D = $Sprite2D as Sprite2D
 @onready var _prompt_label: Label = $PromptLabel as Label
@@ -24,6 +30,7 @@ func _ready() -> void:
 	_sprite.region_enabled = true
 	_prompt_label.visible = false
 	_prompt_label.text = "[E] %s" % display_name
+	_setup_contact_shadow()
 	_update_frame()
 
 
@@ -32,6 +39,10 @@ func bind_layers(layers: SceneLayers25D, depth_tex: Texture2D) -> void:
 	var mat := _sprite.material as ShaderMaterial
 	if mat != null and depth_tex != null:
 		mat.set_shader_parameter("depth_map", depth_tex)
+	if _shadow != null:
+		var shadow_mat := _shadow.material as ShaderMaterial
+		if shadow_mat != null and depth_tex != null:
+			shadow_mat.set_shader_parameter("depth_map", depth_tex)
 	_sync_depth()
 
 
@@ -74,12 +85,59 @@ func _update_frame() -> void:
 func _sync_depth() -> void:
 	var elev: float = _layers.get_elevation(position) if _layers != null else 0.0
 	var sort_d: float = position.y + elev
+	var visual_lift: float = -elev * BRIDGE_VISUAL_ELEV_SCALE
 	z_index = int(round(sort_d))
+	_sprite.position.y = visual_lift
 	var mat := _sprite.material as ShaderMaterial
 	if mat != null:
 		mat.set_shader_parameter("actor_depth", sort_d)
 		mat.set_shader_parameter("is_player", false)
 		mat.set_shader_parameter("depth_v2", true)
+	if _shadow != null:
+		_shadow.position.y = visual_lift
+		var shadow_mat := _shadow.material as ShaderMaterial
+		if shadow_mat != null:
+			shadow_mat.set_shader_parameter("actor_depth", sort_d)
+			shadow_mat.set_shader_parameter("is_player", false)
+			shadow_mat.set_shader_parameter("depth_v2", true)
+
+
+func _setup_contact_shadow() -> void:
+	_shadow = Sprite2D.new()
+	_shadow.name = "ContactShadow"
+	_shadow.z_index = -1
+	_shadow.scale = shadow_scale
+	_shadow.texture = _build_contact_shadow_texture()
+	_shadow.offset = Vector2(0.0, 0.0)
+	var shadow_mat := ShaderMaterial.new()
+	shadow_mat.shader = DEPTH_OCCLUDE_SHADER
+	shadow_mat.set_shader_parameter("scene_size", Vector2(640.0, 360.0))
+	shadow_mat.set_shader_parameter("is_player", false)
+	shadow_mat.set_shader_parameter("depth_v2", true)
+	_shadow.material = shadow_mat
+	add_child(_shadow)
+	move_child(_shadow, 0)
+
+
+func _build_contact_shadow_texture() -> ImageTexture:
+	var w: int = 18
+	var h: int = 7
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.0, 0.0, 0.0, 0.0))
+	var cx: float = float(w - 1) * 0.5
+	var cy: float = float(h - 1) * 0.5
+	var rx: float = float(w) * 0.48
+	var ry: float = float(h) * 0.46
+	for y in range(h):
+		for x in range(w):
+			var nx: float = (float(x) - cx) / rx
+			var ny: float = (float(y) - cy) / ry
+			var d2: float = nx * nx + ny * ny
+			if d2 <= 0.62:
+				img.set_pixel(x, y, Color(0.169, 0.114, 0.125, 0.44))
+			elif d2 <= 1.0:
+				img.set_pixel(x, y, Color(0.169, 0.114, 0.125, 0.24))
+	return ImageTexture.create_from_image(img)
 
 
 func _dir_from_vector(diff: Vector2) -> int:

@@ -22,7 +22,12 @@ var _lantern_sprites: Array[Sprite2D] = []
 @onready var _lantern_root: Node2D = $AmbientVFX/LanternGlows as Node2D
 @onready var _maple_leaves: CPUParticles2D = $AmbientVFX/MapleLeaves as CPUParticles2D
 @onready var _atmosphere: ColorRect = $AtmosphereLayer/TiltShiftRect as ColorRect
-@onready var _status_label: Label = $TownHUD/StatusPanel/StatusLabel as Label
+@onready var _state_label: Label = $TownHUD/StatusPanel/VBox/TopRow/StateLabel as Label
+@onready var _tonic_label: Label = $TownHUD/StatusPanel/VBox/TopRow/TonicLabel as Label
+@onready var _hp_bar: ProgressBar = $TownHUD/StatusPanel/VBox/BarsRow/HPBar as ProgressBar
+@onready var _hp_label: Label = $TownHUD/StatusPanel/VBox/BarsRow/HPBar/HPLabel as Label
+@onready var _mp_bar: ProgressBar = $TownHUD/StatusPanel/VBox/BarsRow/MPBar as ProgressBar
+@onready var _mp_label: Label = $TownHUD/StatusPanel/VBox/BarsRow/MPBar/MPLabel as Label
 
 
 func _ready() -> void:
@@ -41,6 +46,13 @@ func _ready() -> void:
 	EventBus.atmosphere_toggled.connect(_on_atmosphere_toggled)
 	EventBus.party_status_changed.connect(_refresh_hud)
 	_refresh_hud()
+
+
+func _exit_tree() -> void:
+	if EventBus.atmosphere_toggled.is_connected(_on_atmosphere_toggled):
+		EventBus.atmosphere_toggled.disconnect(_on_atmosphere_toggled)
+	if EventBus.party_status_changed.is_connected(_refresh_hud):
+		EventBus.party_status_changed.disconnect(_refresh_hud)
 
 
 func _process(delta: float) -> void:
@@ -152,8 +164,17 @@ func _on_atmosphere_toggled(enabled: bool) -> void:
 func _refresh_hud() -> void:
 	var max_hp: int = GameState.hero_blueprint.max_hp if GameState.hero_blueprint != null else 110
 	var max_mp: int = GameState.hero_blueprint.max_mp if GameState.hero_blueprint != null else 30
-	var state_tag: String = " [Sentinel Cleared]" if GameState.boss_defeated else ""
-	_status_label.text = (
-		"Aria  HP %d/%d  MP %d/%d  Tonics x%d%s"
-		% [GameState.hero_hp, max_hp, GameState.hero_mp, max_mp, GameState.tonic_count, state_tag]
-	)
+	if _state_label != null:
+		_state_label.text = "[Cleared]" if GameState.boss_defeated else ""
+	if _tonic_label != null:
+		_tonic_label.text = "Tonic x%d" % GameState.tonic_count
+	if _hp_bar != null:
+		_hp_bar.max_value = float(max_hp)
+		_hp_bar.value = float(clampi(GameState.hero_hp, 0, max_hp))
+	if _hp_label != null:
+		_hp_label.text = "HP %d/%d" % [GameState.hero_hp, max_hp]
+	if _mp_bar != null:
+		_mp_bar.max_value = float(max_mp)
+		_mp_bar.value = float(clampi(GameState.hero_mp, 0, max_mp))
+	if _mp_label != null:
+		_mp_label.text = "MP %d/%d" % [GameState.hero_mp, max_mp]

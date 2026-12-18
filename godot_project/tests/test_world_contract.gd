@@ -4,6 +4,8 @@ extends GutTest
 ## Water SDF, Town scene instantiation, NPC facing, hidden Maple Cache pickup, and dialogue parsing.
 
 const TOWN_SCENE: PackedScene = preload("res://scenes/world/town.tscn")
+const DIALOGUE_BOX_SCENE: PackedScene = preload("res://scenes/ui/dialogue_box.tscn")
+const STORYBOOK_THEME: Theme = preload("res://assets/ui/storybook_theme.tres")
 
 var _layers: SceneLayers25D
 
@@ -88,6 +90,56 @@ func test_town_scene_instantiates_and_binds_actors_and_ambient_vfx() -> void:
 	assert_not_null(elder_mat.get_shader_parameter("depth_map"), "ElderRowan must have bound depth_map.")
 	var boss_mat: ShaderMaterial = (sentinel.get_node("Sprite2D") as Sprite2D).material as ShaderMaterial
 	assert_not_null(boss_mat.get_shader_parameter("depth_map"), "IronhornSentinel must have bound depth_map.")
+
+	# Grounded pixel contact shadows on Player, Elder Rowan, and Ironhorn Sentinel
+	var player: Player25D = town.get_node("Actors/Player") as Player25D
+	for actor in [player, elder, sentinel]:
+		var shadow: Sprite2D = actor.get_node_or_null("ContactShadow") as Sprite2D
+		assert_not_null(shadow, "%s must have grounded ContactShadow." % actor.name)
+		var shadow_mat: ShaderMaterial = shadow.material as ShaderMaterial
+		assert_not_null(shadow_mat, "%s ContactShadow must use depth occlude ShaderMaterial." % actor.name)
+		assert_not_null(shadow_mat.get_shader_parameter("depth_map"), "%s shadow must bind depth_map." % actor.name)
+
+	# Compact Town HUD with unified storybook theme (clear of inn roof ridge)
+	var status_panel: PanelContainer = town.get_node("TownHUD/StatusPanel") as PanelContainer
+	assert_eq(status_panel.theme, STORYBOOK_THEME, "TownHUD StatusPanel must use storybook_theme.tres.")
+	assert_lte(status_panel.offset_right, 160.0, "StatusPanel must stay compact and clear of inn roof ridge.")
+	assert_not_null(town.get_node_or_null("TownHUD/StatusPanel/VBox/BarsRow/HPBar"), "Compact HUD must show HPBar.")
+	assert_not_null(town.get_node_or_null("TownHUD/StatusPanel/VBox/BarsRow/MPBar"), "Compact HUD must show MPBar.")
+
+
+func test_bridge_visual_grounding_keeps_sort_depth_and_gentle_lift() -> void:
+	var town: Node2D = TOWN_SCENE.instantiate() as Node2D
+	add_child_autofree(town)
+	var player: Player25D = town.get_node("Actors/Player") as Player25D
+	var bridge_mid := Vector2(384.0, 174.0)
+	var elev: float = _layers.get_elevation(bridge_mid)
+	assert_gt(elev, 2.0, "Bridge midpoint must have positive elevation.")
+	player.position = bridge_mid
+	player.call("_sync_depth")
+	assert_eq(player.z_index, int(round(bridge_mid.y + elev)), "Sort depth must retain full y + elev.")
+	var player_sprite: Sprite2D = player.get_node("Sprite2D") as Sprite2D
+	var player_shadow: Sprite2D = player.get_node("ContactShadow") as Sprite2D
+	assert_almost_eq(
+		player_sprite.position.y,
+		-elev * 0.25,
+		0.05,
+		"Bridge visual lift must stay grounded at -elev * 0.25."
+	)
+	assert_almost_eq(
+		player_shadow.position.y,
+		player_sprite.position.y,
+		0.01,
+		"ContactShadow must track Player visual lift on bridge."
+	)
+
+
+func test_storybook_theme_loads_and_applies_to_dialogue_box() -> void:
+	assert_not_null(STORYBOOK_THEME, "storybook_theme.tres must load cleanly.")
+	var dlg: DialogueBoxUI = DIALOGUE_BOX_SCENE.instantiate() as DialogueBoxUI
+	add_child_autofree(dlg)
+	var root_ctrl: Control = dlg.get_node("Root") as Control
+	assert_eq(root_ctrl.theme, STORYBOOK_THEME, "DialogueBox Root must use storybook_theme.tres.")
 
 
 func test_npc_dynamic_facing_maps_iso8_directions() -> void:

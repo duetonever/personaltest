@@ -19,7 +19,7 @@ var _toast_timer: float = 0.0
 @onready var _scene_root: Node = $SceneRoot
 @onready var _transition_fade: ColorRect = $GlobalUI/TransitionFade as ColorRect
 @onready var _start_overlay: Control = $GlobalUI/StartOverlay as Control
-@onready var _start_button: Button = $GlobalUI/StartOverlay/CenterBox/VBox/StartButton as Button
+@onready var _start_button: Button = $GlobalUI/StartOverlay/CenterBox/TitleCard/Margin/VBox/StartButton as Button
 @onready var _help_panel: PanelContainer = $GlobalUI/HelpPanel as PanelContainer
 @onready var _toast_label: Label = $GlobalUI/ToastLabel as Label
 @onready var _sfx_ui: AudioStreamPlayer = $SfxUI as AudioStreamPlayer
@@ -39,6 +39,17 @@ func _ready() -> void:
 		_transition_fade.color = Color(0.05, 0.04, 0.08, 0.0)
 	GameState.input_locked = true
 	_load_town()
+
+
+func _exit_tree() -> void:
+	if EventBus.battle_requested.is_connected(_on_battle_requested):
+		EventBus.battle_requested.disconnect(_on_battle_requested)
+	if EventBus.battle_finished.is_connected(_on_battle_finished):
+		EventBus.battle_finished.disconnect(_on_battle_finished)
+	if EventBus.dialogue_ended.is_connected(_on_dialogue_ended):
+		EventBus.dialogue_ended.disconnect(_on_dialogue_ended)
+	if EventBus.toast_requested.is_connected(_show_toast):
+		EventBus.toast_requested.disconnect(_show_toast)
 
 
 func _process(delta: float) -> void:
@@ -162,12 +173,18 @@ func _run_fade_transition(swap_fn: Callable) -> void:
 	var fade_out: Tween = create_tween()
 	fade_out.tween_property(_transition_fade, "color:a", 1.0, FADE_OUT_SEC)
 	await fade_out.finished
+	if not is_inside_tree():
+		_transitioning = false
+		return
 
 	swap_fn.call()
 
 	var fade_in: Tween = create_tween()
 	fade_in.tween_property(_transition_fade, "color:a", 0.0, FADE_IN_SEC)
 	await fade_in.finished
+	if not is_inside_tree():
+		_transitioning = false
+		return
 
 	_transition_fade.visible = false
 	_transition_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -252,7 +252,7 @@ def _stamp_depth(depth_arr: np.ndarray, mask: np.ndarray, sort_d: int, tag_g: in
     depth_arr[mask] = (r_val, tag_g, b_val, 255)
 
 
-def _detect_water_aligned(clean_rgb: np.ndarray, bridge_protect: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def _detect_water_aligned(clean_rgb: np.ndarray, bridge_protect: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """
     Segment the exact turquoise mountain creek, plunge pool, waterfall chute,
     and upper feeding stream directly from the upgraded 640x360 artwork while
@@ -278,10 +278,14 @@ def _detect_water_aligned(clean_rgb: np.ndarray, bridge_protect: np.ndarray) -> 
     dry_protect = bridge_protect | plaza_dry | east_dry | left_inn_dry | pine_dry | cliff_right_rock
 
     # Water corridor covering upper stream -> waterfall -> plunge pool -> full NE-to-SW creek
-    # Upper stream (NE corner above waterfall)
-    upper_corridor = (xx >= 530) & (yy <= 52) & (~dry_protect)
-    # Waterfall chute (exact chute x=538..584, y=34..102)
-    wf_corridor = _poly_mask([(548, 34), (584, 34), (582, 102), (538, 102), (542, 56)]) & (~dry_protect)
+    # Upper stream (NE corner above waterfall crest)
+    wf_top_y = 35.0 + 3.0 * np.sin((xx - 540.0) * 0.14)
+    # Organic curved bottom arc for waterfall plunge impact (eliminates flat horizontal cutoff!)
+    wf_bot_y = 99.0 + 3.5 * np.cos(np.clip((xx - 560.0) / 22.0, -1.0, 1.0) * (math.pi * 0.5)) + 1.2 * np.sin(xx * 0.42)
+    upper_corridor = (xx >= 530) & (yy <= np.ceil(wf_top_y) + 2) & (~dry_protect)
+    # Waterfall chute bounded by organic top crest and curved bottom plunge arc
+    wf_poly = _poly_mask([(546, 33), (585, 33), (584, 104), (538, 104), (542, 54)])
+    wf_corridor = wf_poly & (yy >= wf_top_y) & (yy <= wf_bot_y) & (~dry_protect)
     # Plunge pool at base of waterfall
     pool_corridor = (((xx - 548) ** 2) / (58.0 ** 2) + ((yy - 106) ** 2) / (30.0 ** 2) <= 1.0) & (~dry_protect)
     # Main creek corridor (from plunge pool under bridge down to lower-left bottom edge)
@@ -291,17 +295,19 @@ def _detect_water_aligned(clean_rgb: np.ndarray, bridge_protect: np.ndarray) -> 
         (168, 304), (254, 262), (256, 224), (344, 174), (376, 144), (434, 118),
     ]) & (~dry_protect)
 
-    in_waterfall = is_aqua & wf_corridor
-    # Close tiny interior foam speckles inside waterfall chute
-    in_waterfall = _close3(in_waterfall, iters=1) & wf_corridor
+    # Strict exposed-rock exclusion (warm grey/brown boulders in creek stay 100% dry!)
+    is_warm_rock = (r > b + 6.0) & (r > g - 4.0)
+
+    in_waterfall = is_aqua & wf_corridor & (~is_warm_rock)
+    in_waterfall = _close3(in_waterfall, iters=1) & wf_corridor & (~is_warm_rock)
     # Guarantee GUT contract point (560, 70) is R=255
     in_waterfall[65:77, 555:567] = True
 
-    in_pool = is_aqua & pool_corridor & (~in_waterfall)
-    in_pool = _close3(in_pool, iters=1) & pool_corridor & (~in_waterfall)
+    in_pool = is_aqua & pool_corridor & (~in_waterfall) & (~is_warm_rock)
+    in_pool = _close3(in_pool, iters=1) & pool_corridor & (~in_waterfall) & (~is_warm_rock)
 
-    creek_raw = is_aqua & (creek_corridor | upper_corridor) & (~in_waterfall) & (~in_pool)
-    in_creek = _close3(creek_raw, iters=1) & (creek_corridor | upper_corridor) & (~in_waterfall) & (~in_pool)
+    creek_raw = is_aqua & (creek_corridor | upper_corridor) & (~in_waterfall) & (~in_pool) & (~is_warm_rock)
+    in_creek = _close3(creek_raw, iters=1) & (creek_corridor | upper_corridor) & (~in_waterfall) & (~in_pool) & (~is_warm_rock)
 
     # Exclude any stray dry-bridge edge pixels (1px safety erosion away from bridge_protect)
     bridge_buf = _dilate3(bridge_protect, iters=1)
@@ -309,7 +315,7 @@ def _detect_water_aligned(clean_rgb: np.ndarray, bridge_protect: np.ndarray) -> 
     in_pool = in_pool & (~bridge_buf)
     in_waterfall = in_waterfall & (~bridge_buf)
 
-    return in_creek, in_pool, in_waterfall
+    return in_creek, in_pool, in_waterfall, wf_bot_y
 
 
 def build_aligned_layers(clean_rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict]:
@@ -328,7 +334,7 @@ def build_aligned_layers(clean_rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray,
     bridge_protect = _poly_mask(bridge_masonry_poly)
 
     # 1. Water SDF Map
-    in_creek, in_pool, in_waterfall = _detect_water_aligned(clean_rgb, bridge_protect)
+    in_creek, in_pool, in_waterfall, wf_bot_y = _detect_water_aligned(clean_rgb, bridge_protect)
     water_raw = (in_creek | in_pool | in_waterfall) & (~bridge_protect)
 
     w_r = np.zeros((H, W), dtype=np.uint8)
@@ -339,12 +345,12 @@ def build_aligned_layers(clean_rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray,
     water_dist = edt_2d(~water_raw)
     w_g = np.clip(np.round(64.0 + water_dist * 2.0), 0, 255).astype(np.uint8)
 
-    wf_rows = np.where(in_waterfall)[0]
-    wf_bot = float(wf_rows.max()) if len(wf_rows) > 0 else 98.0
-    wf_h_above = np.clip(np.round((wf_bot - yy) / 0.4), 0, 255).astype(np.uint8)
+    # Column-wise organic height above curved waterfall plunge base (0 straight cutoff seam!)
+    wf_h_above = np.clip(np.round((wf_bot_y - yy) / 0.4), 0, 255).astype(np.uint8)
     w_g[in_waterfall] = wf_h_above[in_waterfall]
 
-    plunge_dist = np.sqrt((xx - 562.0) ** 2 + (yy - 98.0) ** 2)
+    # Exact Euclidean distance from the entire curved waterfall impact base for organic plunge foam rings!
+    plunge_dist = edt_2d(in_waterfall)
     w_b = np.clip(np.round(plunge_dist * 4.0), 0, 255).astype(np.uint8)
     wf_edge_dist = edt_2d(~in_waterfall)
     w_b[in_waterfall] = np.clip(np.round(wf_edge_dist[in_waterfall] * 4.0), 0, 255).astype(np.uint8)
@@ -354,8 +360,13 @@ def build_aligned_layers(clean_rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray,
     # 2. V2.0 Depth Occlusion Map
     depth_arr = np.zeros((H, W, 4), dtype=np.uint8)
 
-    # 2a. South bridge stone parapet (hard solid occluder, sort_d = 198, strictly below bridge walkway center!)
-    parapet_s = [(336, 162), (358, 168), (382, 180), (396, 188), (396, 198), (378, 194), (356, 180), (336, 174)]
+    # 2a. South bridge arched stone parapet + corner pillars (calibrated to exact coping rim, sort_d = 198)
+    # Covers west pillar cap, arched coping wall, and east pillar cap so Aria's ankles occlude cleanly behind it!
+    parapet_s = [
+        (337, 156), (347, 155), (349, 160), (360, 161), (372, 166), (383, 174),
+        (391, 175), (395, 180), (395, 199), (386, 200), (378, 196),
+        (366, 184), (352, 178), (337, 179),
+    ]
     _stamp_depth(depth_arr, _poly_mask(parapet_s), sort_d=198, tag_g=0)
 
     # 2b. L-Shaped Timber Inn Building (exact artwork silhouette, split depth per wing)
@@ -377,22 +388,23 @@ def build_aligned_layers(clean_rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray,
 
     # 2d. Hero Autumn Maple Tree at (236, 254): trunk G=0, overhanging canopy G=128 (Witchbrook X-Ray!)
     tx, ty = 236, 254
-    trunk_mask = np.zeros((H, W), dtype=bool)
-    trunk_mask[ty - 24 : ty + 3, tx - 7 : tx + 8] = True
+    trunk_roi = (xx >= tx - 10) & (xx <= tx + 10) & (yy >= ty - 24) & (yy <= ty + 4)
+    is_bark = (r < 128.0) & (g < 102.0) & (b < 88.0) & ((r - b) >= 8.0)
+    trunk_mask = (trunk_roi & is_bark) | ((xx >= tx - 4) & (xx <= tx + 4) & (yy >= ty - 22) & (yy <= ty + 1))
     _stamp_depth(depth_arr, trunk_mask, sort_d=ty, tag_g=0)
 
-    # Artwork-aligned autumn maple canopy silhouette extraction (excludes warm limestone flagstones!)
-    # Warm flagstones have b >= 120 and r - g <= 26; autumn maple leaves have b < 110 and r - g >= 28
+    # Artwork-aligned autumn maple canopy silhouette extraction (0px flagstone/grass halo!)
+    # Strictly exclude sunlit limestone flagstones and meadow grass from canopy closing
     canopy_roi = (xx >= 194) & (xx <= 282) & (yy >= 166) & (yy <= 238)
+    is_flagstone = (r > 176.0) & (g > 158.0) & (b > 122.0) & ((r - g) < 28.0)
+    is_meadow = (g > r + 6.0) & (g > b + 16.0)
     is_maple_leaf = (
-        ((r - g) >= 26.0) & (b < 112.0) & (r > 78.0)
-    ) | (
-        (r > 135.0) & (g > 60.0) & (g < 148.0) & (b < 96.0) & ((r - b) > 55.0)
-    )
-    # Also include dark bark/leaf-shadow crevices strictly enclosed inside the leaf cluster
-    maple_core = _close3(canopy_roi & is_maple_leaf, iters=2)
+        (((r - g) >= 26.0) & (b < 112.0) & (r > 78.0))
+        | ((r > 135.0) & (g > 60.0) & (g < 148.0) & (b < 96.0) & ((r - b) > 55.0))
+    ) & (~is_flagstone) & (~is_meadow)
+    maple_core = _close3(canopy_roi & is_maple_leaf, iters=1) & (~is_flagstone) & (~is_meadow)
     is_dark_ink = (r < 95.0) & (g < 75.0) & (b < 75.0)
-    canopy_mask = (maple_core | (_dilate3(maple_core, iters=1) & is_dark_ink)) & canopy_roi
+    canopy_mask = (maple_core | (_dilate3(maple_core, iters=1) & is_dark_ink)) & canopy_roi & (~is_flagstone) & (~is_meadow)
     # Keep only the main connected canopy blob anchored at (236, 200)
     canopy_mask[196:206, 230:242] = True
     canopy_mask = _largest_component_containing(canopy_mask, (236, 200))

@@ -500,6 +500,12 @@ func _advance_to_player_turn(events: Array[BattleEvent]) -> void:
 
 
 func _pick_enemy_skill(force_heavy: bool) -> SkillData:
+	if enemy_data.skills.is_empty():
+		var fallback := SkillData.new()
+		fallback.id = "fallback_strike"
+		fallback.display_name = "Strike"
+		fallback.power_multiplier = 1.0
+		return fallback
 	if enemy_data.skills.size() > 1:
 		var heavy: SkillData = enemy_data.skills[1]
 		if force_heavy:
@@ -519,8 +525,10 @@ func _compute_damage(
 	enraged_heavy: bool = false
 ) -> int:
 	var variance: float = _rng.randf_range(0.94, 1.06)
-	var raw: float = (float(atk) * skill.power_multiplier + float(skill.flat_bonus)) * variance
-	var mitigated: float = raw - float(target_def) * 0.55
+	var safe_atk: float = maxf(float(atk), 0.0)
+	var safe_def: float = maxf(float(target_def), 0.0)
+	var raw: float = (safe_atk * maxf(skill.power_multiplier, 0.0) + float(skill.flat_bonus)) * variance
+	var mitigated: float = raw - safe_def * 0.55
 	if boosted:
 		mitigated *= BOOST_POWER_MULTIPLIER
 	if target_broken:

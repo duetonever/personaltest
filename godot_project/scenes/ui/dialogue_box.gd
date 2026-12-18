@@ -29,6 +29,11 @@ func _ready() -> void:
 	EventBus.dialogue_requested.connect(start_dialogue)
 
 
+func _exit_tree() -> void:
+	if EventBus.dialogue_requested.is_connected(start_dialogue):
+		EventBus.dialogue_requested.disconnect(start_dialogue)
+
+
 func start_dialogue(dialogue_path: String, title: String) -> void:
 	if _is_open:
 		return
@@ -99,6 +104,8 @@ func _advance_to(line_key: String) -> void:
 	_clear_choices()
 	_awaiting_choice = false
 	var next_line: DialogueLine = await DialogueManager.get_next_dialogue_line(_resource, line_key, [GameState])
+	if not is_inside_tree() or not _is_open:
+		return
 	if next_line == null:
 		_close()
 		return

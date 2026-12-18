@@ -227,6 +227,23 @@ def remove_chroma_and_despill(grid_rgb: np.ndarray, chroma_mode: str | None = No
         clean_rgb[mag_mid_spill, 0] = np.minimum(
             r[mag_mid_spill], g[mag_mid_spill] + 18
         ).astype(np.uint8)
+        # Bright neutral rim despill (e.g. white/silver hair touching #FF00FF bg)
+        mag_light_spill = (
+            edge2
+            & (~mag_dark_spill)
+            & (~mag_mid_spill)
+            & (r > 110)
+            & (b > 100)
+            & (g < np.minimum(r, b) - 16)
+            & (np.abs(r - b) < 55)
+        )
+        if np.any(mag_light_spill):
+            clean_rgb[mag_light_spill, 2] = np.minimum(
+                b[mag_light_spill], g[mag_light_spill] + 6
+            ).astype(np.uint8)
+            clean_rgb[mag_light_spill, 0] = np.minimum(
+                r[mag_light_spill], g[mag_light_spill] + 10
+            ).astype(np.uint8)
 
     # Drop isolated 1px dust specks
     fg = ~bg
@@ -310,7 +327,10 @@ def _prune_slot_fragments(slot: np.ndarray) -> np.ndarray:
     if comps:
         max_area = max(c[0] for c in comps)
         for area, touch, pts in comps:
-            if (touch and area < max(40, int(max_area * 0.12))) or area <= 2:
+            # Strip neighbor slivers touching slot borders AND any isolated <=6px floating debris
+            if (touch and area < max(40, int(max_area * 0.12))) or (
+                area < max_area and area <= 6
+            ):
                 for py, px in pts:
                     slot[py, px] = (0, 0, 0, 0)
     return slot
@@ -431,19 +451,19 @@ def _shift_cell_x(fr: np.ndarray, dx: int) -> np.ndarray:
 
 
 def stabilize_strip_horizontal(frames: list[np.ndarray], max_shift: int = 2) -> list[np.ndarray]:
-    """Align frames 1..7 horizontally to frame 0 using the face+upper-torso core band."""
+    """Align frames 1..7 horizontally to frame 0 using the head+upper-torso core band."""
     ref = frames[0]
     ys_ref = np.where(ref[..., 3] > 0)[0]
     if len(ys_ref) == 0:
         return frames
     y0_ref = int(ys_ref.min())
     h_ref = int(ys_ref.max() - y0_ref + 1)
-    b0 = int(round(h_ref * 0.30))
-    b1 = int(round(h_ref * 0.70))
+    # Focus on head + collar + upper torso (12%..56%) so swinging capes/legs never pull head X
+    b0 = int(round(h_ref * 0.12))
+    b1 = int(round(h_ref * 0.56))
     ry0 = max(0, y0_ref + b0)
     ry1 = min(CELL, y0_ref + b1)
     r_band = ref[ry0:ry1, :]
-    ra = r_band[..., 3] > 0
 
     aligned = [ref.copy()]
     for fr in frames[1:]:
@@ -567,17 +587,35 @@ def qc_sheet(sheet_path: Path, expected_foot_y: int = TARGET_FOOT_Y) -> dict[str
     if non_binary > 0:
         errors.append(f"Found {non_binary} semi-transparent pixels (alpha must be 0 or 255)")
 
-    # Chroma fringe check on opaque pixels
+    # Chroma fringe check on opaque pixels (both strong chroma & subtle rim magenta spill)
     fg_all = alpha == 255
     r = arr[..., 0].astype(np.int16)
     g = arr[..., 1].astype(np.int16)
     b = arr[..., 2].astype(np.int16)
     magenta_px = int(
-        (fg_all & (r > 165) & (b > 155) & (g < np.minimum(r, b) - 55) & (np.abs(r - b) < 60)).sum()
+        (fg_all & (r > 160) & (b > 140) & (g < 100) & (g < np.minimum(r, b) - 45)).sum()
     )
     green_px = int((fg_all & (g > 180) & (r < 60) & (b < 60)).sum())
+    bg_all = ~fg_all
+    edge_all = fg_all & (
+        np.roll(bg_all, 1, 0)
+        | np.roll(bg_all, -1, 0)
+        | np.roll(bg_all, 1, 1)
+        | np.roll(bg_all, -1, 1)
+    )
+    soft_rim_pink_px = int(
+        (
+            edge_all
+            & (r > 110)
+            & (b > 100)
+            & (g < np.minimum(r, b) - 18)
+            & (np.abs(r - b) < 55)
+        ).sum()
+    )
     if magenta_px > 0:
         errors.append(f"Found {magenta_px} magenta chroma-fringe pixels")
+    if soft_rim_pink_px > 0:
+        errors.append(f"Found {soft_rim_pink_px} soft pink/lavender rim-spill pixels")
     if green_px > 0:
         errors.append(f"Found {green_px} green chroma-fringe pixels")
 
@@ -585,6 +623,7 @@ def qc_sheet(sheet_path: Path, expected_foot_y: int = TARGET_FOOT_Y) -> dict[str
     total_empty = 0
     total_clips = 0
     total_bad_foot = 0
+    total_detached_debris = 0
     max_head_wobble = 0.0
     max_torso_wobble = 0.0
 
@@ -602,6 +641,29 @@ def qc_sheet(sheet_path: Path, expected_foot_y: int = TARGET_FOOT_Y) -> dict[str
             if len(ys) == 0:
                 row_empty += 1
                 continue
+            # Connected-component micro-debris audit (flag isolated <=6px dust islands)
+            vis = np.zeros((CELL, CELL), dtype=bool)
+            comp_sizes: list[int] = []
+            for cy0, cx0 in zip(ys, xs):
+                if not vis[cy0, cx0]:
+                    q: deque[tuple[int, int]] = deque([(int(cy0), int(cx0))])
+                    vis[cy0, cx0] = True
+                    sz = 0
+                    while q:
+                        py, px = q.popleft()
+                        sz += 1
+                        for dy in (-1, 0, 1):
+                            for dx in (-1, 0, 1):
+                                if dy == 0 and dx == 0:
+                                    continue
+                                ny, nx = py + dy, px + dx
+                                if 0 <= ny < CELL and 0 <= nx < CELL and a[ny, nx] and not vis[ny, nx]:
+                                    vis[ny, nx] = True
+                                    q.append((ny, nx))
+                    comp_sizes.append(sz)
+            if len(comp_sizes) > 1:
+                comp_sizes.sort(reverse=True)
+                total_detached_debris += sum(s for s in comp_sizes[1:] if s <= 6)
             y0, y1 = int(ys.min()), int(ys.max())
             x0, x1 = int(xs.min()), int(xs.max())
             h = y1 - y0 + 1
@@ -663,13 +725,18 @@ def qc_sheet(sheet_path: Path, expected_foot_y: int = TARGET_FOOT_Y) -> dict[str
             }
         )
 
+    if total_detached_debris > 0:
+        errors.append(f"Found {total_detached_debris} detached micro-debris pixel(s)")
+
     return {
         "file": str(sheet_path),
         "size": [im.width, im.height],
         "pass": len(errors) == 0,
         "nonBinaryAlphaPx": non_binary,
         "magentaFringePx": magenta_px,
+        "softRimPinkPx": soft_rim_pink_px,
         "greenFringePx": green_px,
+        "detachedDebrisPx": total_detached_debris,
         "totalEmptyFrames": total_empty,
         "totalClipFrames": total_clips,
         "totalBadFootFrames": total_bad_foot,
@@ -856,7 +923,8 @@ def build_idle_strip_from_pose(
     strip = Image.new("RGBA", (CELL * COLS, CELL), (0, 0, 0, 0))
     for i in range(COLS):
         if use_pose_b and i in (3, 4, 5):
-            fr = pose_b.copy()
+            # Ensure even pose_b has a crisp 1px breathing beat on the exhale peak (frame 4)
+            fr = make_idle_breathing_frame(pose_b, 1 if i == 4 else 0)
         else:
             fr = make_idle_breathing_frame(pose_a, bob_pattern[i])
         if glow_pulse:

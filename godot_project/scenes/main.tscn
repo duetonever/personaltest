@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scenes/main.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogue_box.tscn" id="2"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx_ui.wav" id="3"]
+[ext_resource type="Theme" path="res://assets/ui/storybook_theme.tres" id="4"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1")
@@ -45,6 +46,7 @@ offset_left = 152.0
 offset_top = 84.0
 offset_right = 488.0
 offset_bottom = 266.0
+theme = ExtResource("4")
 
 [node name="Margin" type="MarginContainer" parent="GlobalUI/HelpPanel"]
 layout_mode = 2
@@ -72,7 +74,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.07, 0.06, 0.1, 0.84)
+theme = ExtResource("4")
+color = Color(0.08, 0.06, 0.09, 0.8)
 
 [node name="CenterBox" type="CenterContainer" parent="GlobalUI/StartOverlay"]
 layout_mode = 1
@@ -82,25 +85,35 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBox" type="VBoxContainer" parent="GlobalUI/StartOverlay/CenterBox"]
+[node name="TitleCard" type="PanelContainer" parent="GlobalUI/StartOverlay/CenterBox"]
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="GlobalUI/StartOverlay/CenterBox/TitleCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 14
+
+[node name="VBox" type="VBoxContainer" parent="GlobalUI/StartOverlay/CenterBox/TitleCard/Margin"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="TitleLabel" type="Label" parent="GlobalUI/StartOverlay/CenterBox/VBox"]
+[node name="TitleLabel" type="Label" parent="GlobalUI/StartOverlay/CenterBox/TitleCard/Margin/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.91, 0.68, 1)
+theme_override_colors/font_color = Color(0.98, 0.88, 0.58, 1)
 theme_override_font_sizes/font_size = 18
 text = "MOSSBROOK HAMLET"
 horizontal_alignment = 1
 
-[node name="SubLabel" type="Label" parent="GlobalUI/StartOverlay/CenterBox/VBox"]
+[node name="SubLabel" type="Label" parent="GlobalUI/StartOverlay/CenterBox/TitleCard/Margin/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.76, 0.86, 0.88, 1)
+theme_override_colors/font_color = Color(0.84, 0.9, 0.88, 1)
 theme_override_font_sizes/font_size = 11
 text = "Godot 4 + Pixel Barista 2.5D Isometric RPG Slice"
 horizontal_alignment = 1
 
-[node name="StartButton" type="Button" parent="GlobalUI/StartOverlay/CenterBox/VBox"]
+[node name="StartButton" type="Button" parent="GlobalUI/StartOverlay/CenterBox/TitleCard/Margin/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
 text = "Click or Press Any Key to Begin"

@@ -253,6 +253,93 @@ func test_retreat_transitions_cleanly() -> void:
 	assert_eq(evs[0].type, BattleEvent.Type.BATTLE_RETREATED)
 
 
+func test_consecutive_break_recovery_and_rebreak_cycles() -> void:
+	var durable_boss: UnitData = _boss.duplicate() as UnitData
+	durable_boss.max_hp = 500
+	var eng := BattleEngine.new()
+	eng.setup(_hero, durable_boss, _tonic, 110, 30, 3, 616)
+
+	# Cycle 1: Boosted Azure Tempest breaks all 3 shields -> enemy skips turn -> recovers on next turn.
+	eng.set_boost_armed(true)
+	eng.execute_player_skill(_hero.skills[1])
+	assert_true(eng.enemy_broken)
+	var hp_c1: int = eng.hero_hp
+	var stun1: Array[BattleEvent] = eng.execute_enemy_turn()
+	assert_true(_has_event(stun1, BattleEvent.Type.ENEMY_STUNNED))
+	assert_eq(eng.hero_hp, hp_c1, "Cycle 1 Break must skip enemy attack.")
+	eng.execute_player_skill(_hero.skills[0])
+	var rec1: Array[BattleEvent] = eng.execute_enemy_turn()
+	assert_true(_has_event(rec1, BattleEvent.Type.ENEMY_RECOVERED))
+	assert_false(eng.enemy_broken)
+	assert_eq(eng.enemy_shields, 3)
+
+	# Cycle 2: Boosted Azure Tempest re-breaks all 3 shields cleanly -> second stun skip works!
+	assert_gte(eng.hero_bp, 1, "Hero should have regenerated BP for a second Boost Break.")
+	eng.set_boost_armed(true)
+	var rebreak_evs: Array[BattleEvent] = eng.execute_player_skill(_hero.skills[1])
+	assert_true(_has_event(rebreak_evs, BattleEvent.Type.ENEMY_BROKEN))
+	assert_true(eng.enemy_broken)
+	var hp_c2: int = eng.hero_hp
+	var stun2: Array[BattleEvent] = eng.execute_enemy_turn()
+	assert_true(_has_event(stun2, BattleEvent.Type.ENEMY_STUNNED))
+	assert_eq(eng.hero_hp, hp_c2, "Cycle 2 Break must also skip enemy attack.")
+
+
+func test_negative_and_zero_stats_damage_clamping() -> void:
+	var fragile_enemy: UnitData = _boss.duplicate() as UnitData
+	fragile_enemy.defense = -50
+	var zero_def_enemy: UnitData = _boss.duplicate() as UnitData
+	zero_def_enemy.defense = 0
+
+	var eng_neg := BattleEngine.new()
+	eng_neg.setup(_hero, fragile_enemy, _tonic, 110, 30, 1, 777)
+	var neg_evs: Array[BattleEvent] = eng_neg.execute_player_skill(_hero.skills[0])
+
+	var eng_zero := BattleEngine.new()
+	eng_zero.setup(_hero, zero_def_enemy, _tonic, 110, 30, 1, 777)
+	var zero_evs: Array[BattleEvent] = eng_zero.execute_player_skill(_hero.skills[0])
+
+	assert_eq(
+		_get_event_amount(neg_evs, BattleEvent.Type.DAMAGE_DEALT),
+		_get_event_amount(zero_evs, BattleEvent.Type.DAMAGE_DEALT),
+		"Negative defense must clamp to 0 instead of amplifying damage."
+	)
+
+	var armored_enemy: UnitData = _boss.duplicate() as UnitData
+	armored_enemy.defense = 999
+	var eng_tank := BattleEngine.new()
+	eng_tank.setup(_hero, armored_enemy, _tonic, 110, 30, 1, 777)
+	var tank_evs: Array[BattleEvent] = eng_tank.execute_player_skill(_hero.skills[0])
+	assert_eq(
+		_get_event_amount(tank_evs, BattleEvent.Type.DAMAGE_DEALT),
+		2,
+		"Minimum combat damage must clamp to 2."
+	)
+
+
+func test_battle_stage_popup_stagger_shadows_and_theme() -> void:
+	var scene: PackedScene = load("res://scenes/battle/battle_stage.tscn") as PackedScene
+	assert_not_null(scene)
+	var stage: BattleStage = scene.instantiate() as BattleStage
+	stage.setup_encounter(_encounter)
+	add_child_autofree(stage)
+
+	var hero_shadow: Sprite2D = stage.get_node("Arena/HeroShadow") as Sprite2D
+	var enemy_shadow: Sprite2D = stage.get_node("Arena/EnemyShadow") as Sprite2D
+	assert_not_null(hero_shadow.texture, "Hero dais contact shadow texture must be generated.")
+	assert_not_null(enemy_shadow.texture, "Enemy dais contact shadow texture must be generated.")
+
+	var bottom_bar: PanelContainer = stage.get_node("BattleUI/BottomBar") as PanelContainer
+	assert_not_null(bottom_bar.theme, "BattleStage BottomBar must bind shared Storybook-Ink theme.")
+
+	var p1: Label = stage.spawn_combat_popup(false, "WEAK! -3S", Color.GOLD, 12)
+	var p2: Label = stage.spawn_combat_popup(false, "BREAK!!", Color.YELLOW, 17)
+	var p3: Label = stage.spawn_combat_popup(false, "-67!", Color.CYAN, 14)
+	assert_gte(absf(p1.position.y - p2.position.y), 20.0, "WEAK and BREAK popups must not overlap.")
+	assert_gte(absf(p2.position.y - p3.position.y), 20.0, "BREAK and damage popups must not overlap.")
+	assert_gte(p3.position.y, BattleStage.POPUP_MIN_Y, "Stacked popups must stay below TopBanner.")
+
+
 func _has_event(events: Array[BattleEvent], target_type: BattleEvent.Type) -> bool:
 	for ev in events:
 		if ev.type == target_type:
