@@ -1,0 +1,29 @@
+{
+  "scene_id": "mossbrook_hamlet",
+  "scene_size": [
+    640,
+    360
+  ],
+  "ortho_px_per_m": 32.0,
+  "player_spawn": [
+    210,
+    212
+  ],
+  "npcs": [
+    {
+      "id": "elder_rowan",
+      "pos": [
+        254,
+        174
+      ]
+    },
+    {
+      "id": "ironhorn_sentinel",
+      "pos": [
+        482,
+        188
+      ]
+    }
+  ],
+  "nav_polygons": []
+}

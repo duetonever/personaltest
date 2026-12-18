@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/skill_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "azure_slash"
+display_name = "Azure Tempest"
+description = "Channel creek spirit into a high-impact arcane slash (8 MP)."
+kind = 1
+mp_cost = 8
+power_multiplier = 1.75
+flat_bonus = 8
+vfx_color = Color(0.38, 0.88, 0.94, 1)

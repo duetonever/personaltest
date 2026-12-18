@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://bd1hqwh3nm2lf"
+path="res://.godot/imported/mossbrook.dialogue-1720a145a48691829f099e43943b04bb.tres"
+
+[deps]
+
+source_file="res://dialogue/mossbrook.dialogue"
+dest_files=["res://.godot/imported/mossbrook.dialogue-1720a145a48691829f099e43943b04bb.tres"]
+
+[params]
+
+defaults=true

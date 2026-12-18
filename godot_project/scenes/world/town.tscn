@@ -1,0 +1,217 @@
+[gd_scene load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://scenes/world/town.gd" id="1"]
+[ext_resource type="Script" path="res://scenes/world/scene_layers_25d.gd" id="2"]
+[ext_resource type="Shader" path="res://shaders/pixel_water_25d.gdshader" id="3"]
+[ext_resource type="Texture2D" path="res://assets/world/mossbrook/clean_plate.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/world/mossbrook/walk_sdf.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/world/mossbrook/depth_v2.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/world/mossbrook/water_sdf.png" id="7"]
+[ext_resource type="Script" path="res://scenes/entities/player_25d.gd" id="8"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hero_aria_idle.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hero_aria_walk.png" id="10"]
+[ext_resource type="Shader" path="res://shaders/actor_depth_occlude.gdshader" id="11"]
+[ext_resource type="Script" path="res://scenes/entities/npc_actor_25d.gd" id="12"]
+[ext_resource type="Texture2D" path="res://assets/sprites/npc_rowan_idle.png" id="13"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boss_ironhorn_idle.png" id="14"]
+[ext_resource type="Shader" path="res://shaders/tilt_shift_atmosphere.gdshader" id="15"]
+[ext_resource type="Script" path="res://addons/phantom_camera/scripts/phantom_camera_host/phantom_camera_host.gd" id="16"]
+[ext_resource type="Script" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd" id="17"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_water"]
+shader = ExtResource("3")
+shader_parameter/water_map = ExtResource("7")
+shader_parameter/scene_size = Vector2(640, 360)
+shader_parameter/calm_fps = 7.0
+shader_parameter/fast_fps = 9.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_player"]
+shader = ExtResource("11")
+shader_parameter/depth_map = ExtResource("6")
+shader_parameter/scene_size = Vector2(640, 360)
+shader_parameter/actor_depth = 212.0
+shader_parameter/is_player = true
+shader_parameter/depth_v2 = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_elder"]
+shader = ExtResource("11")
+shader_parameter/depth_map = ExtResource("6")
+shader_parameter/scene_size = Vector2(640, 360)
+shader_parameter/actor_depth = 174.0
+shader_parameter/is_player = false
+shader_parameter/depth_v2 = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_boss"]
+shader = ExtResource("11")
+shader_parameter/depth_map = ExtResource("6")
+shader_parameter/scene_size = Vector2(640, 360)
+shader_parameter/actor_depth = 188.0
+shader_parameter/is_player = false
+shader_parameter/depth_v2 = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_atmo"]
+shader = ExtResource("15")
+shader_parameter/vignette_strength = 0.22
+shader_parameter/band_strength = 0.12
+
+[node name="Town" type="Node2D"]
+script = ExtResource("1")
+
+[node name="CleanPlate" type="Sprite2D" parent="."]
+material = SubResource("ShaderMaterial_water")
+texture = ExtResource("4")
+centered = false
+
+[node name="SceneLayers25D" type="Node2D" parent="."]
+script = ExtResource("2")
+walk_texture = ExtResource("5")
+depth_texture = ExtResource("6")
+water_texture = ExtResource("7")
+
+[node name="DebugOverlay" type="Sprite2D" parent="SceneLayers25D"]
+visible = false
+z_index = 400
+centered = false
+
+[node name="DebugHUD" type="CanvasLayer" parent="SceneLayers25D"]
+layer = 6
+
+[node name="InfoLabel" type="Label" parent="SceneLayers25D/DebugHUD"]
+offset_left = 8.0
+offset_top = 338.0
+offset_right = 632.0
+offset_bottom = 356.0
+theme_override_colors/font_outline_color = Color(0.11, 0.08, 0.12, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+
+[node name="Actors" type="Node2D" parent="."]
+
+[node name="Player" type="Node2D" parent="Actors"]
+position = Vector2(210, 212)
+script = ExtResource("8")
+idle_sheet = ExtResource("9")
+walk_sheet = ExtResource("10")
+
+[node name="Sprite2D" type="Sprite2D" parent="Actors/Player"]
+material = SubResource("ShaderMaterial_player")
+texture = ExtResource("9")
+offset = Vector2(0, -25)
+region_enabled = true
+region_rect = Rect2(0, 192, 64, 64)
+
+[node name="ElderRowan" type="Node2D" parent="Actors"]
+position = Vector2(254, 174)
+script = ExtResource("12")
+npc_id = "elder_rowan"
+display_name = "Elder Rowan"
+dialogue_title = "elder_rowan"
+facing_dir = 4
+idle_sheet = ExtResource("13")
+
+[node name="Sprite2D" type="Sprite2D" parent="Actors/ElderRowan"]
+material = SubResource("ShaderMaterial_elder")
+texture = ExtResource("13")
+offset = Vector2(0, -25)
+region_enabled = true
+region_rect = Rect2(0, 256, 64, 64)
+
+[node name="PromptLabel" type="Label" parent="Actors/ElderRowan"]
+offset_left = -46.0
+offset_top = -66.0
+offset_right = 46.0
+offset_bottom = -48.0
+theme_override_colors/font_color = Color(1, 0.94, 0.72, 1)
+theme_override_colors/font_outline_color = Color(0.12, 0.09, 0.14, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 10
+text = "[E] Elder Rowan"
+horizontal_alignment = 1
+
+[node name="IronhornSentinel" type="Node2D" parent="Actors"]
+position = Vector2(482, 188)
+script = ExtResource("12")
+npc_id = "ironhorn_sentinel"
+display_name = "Ironhorn Sentinel"
+dialogue_title = "ironhorn_sentinel"
+facing_dir = 6
+interact_radius = 40.0
+idle_sheet = ExtResource("14")
+
+[node name="Sprite2D" type="Sprite2D" parent="Actors/IronhornSentinel"]
+material = SubResource("ShaderMaterial_boss")
+texture = ExtResource("14")
+offset = Vector2(0, -25)
+region_enabled = true
+region_rect = Rect2(0, 384, 64, 64)
+
+[node name="PromptLabel" type="Label" parent="Actors/IronhornSentinel"]
+offset_left = -56.0
+offset_top = -70.0
+offset_right = 56.0
+offset_bottom = -52.0
+theme_override_colors/font_color = Color(1, 0.65, 0.56, 1)
+theme_override_colors/font_outline_color = Color(0.12, 0.09, 0.14, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 10
+text = "[E] Ironhorn Sentinel"
+horizontal_alignment = 1
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(320, 180)
+limit_left = 0
+limit_top = 0
+limit_right = 640
+limit_bottom = 360
+
+[node name="PhantomCameraHost" type="Node" parent="Camera2D"]
+script = ExtResource("16")
+
+[node name="PhantomCamera2D" type="Node2D" parent="." node_paths=PackedStringArray("follow_target")]
+position = Vector2(320, 180)
+script = ExtResource("17")
+follow_mode = 2
+follow_target = NodePath("../Actors/Player")
+follow_damping = true
+limit_left = 0
+limit_top = 0
+limit_right = 640
+limit_bottom = 360
+
+[node name="AtmosphereLayer" type="CanvasLayer" parent="."]
+layer = 3
+
+[node name="TiltShiftRect" type="ColorRect" parent="AtmosphereLayer"]
+material = SubResource("ShaderMaterial_atmo")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TownHUD" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="StatusPanel" type="PanelContainer" parent="TownHUD"]
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 338.0
+offset_bottom = 32.0
+
+[node name="StatusLabel" type="Label" parent="TownHUD/StatusPanel"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Aria  HP 110/110  MP 30/30  Tonics x3"
+
+[node name="HintLabel" type="Label" parent="TownHUD"]
+offset_left = 418.0
+offset_top = 10.0
+offset_right = 632.0
+offset_bottom = 28.0
+theme_override_colors/font_color = Color(0.95, 0.92, 0.84, 0.9)
+theme_override_colors/font_outline_color = Color(0.11, 0.08, 0.14, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 10
+text = "[H] Help | [L] Layers | [2] Boss"
+horizontal_alignment = 2

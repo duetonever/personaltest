@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/skill_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "iron_cleave"
+display_name = "Ironhorn Cleave"
+description = "Heavy halberd sweep that shakes the glade."
+kind = 0
+mp_cost = 6
+power_multiplier = 1.45
+flat_bonus = 6
+vfx_color = Color(0.95, 0.36, 0.32, 1)

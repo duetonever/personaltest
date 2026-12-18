@@ -1,0 +1,19 @@
+# Python virtual environment
+.venv/
+__pycache__/
+*.pyc
+
+# Godot 4 generated cache & exports
+godot_project/.godot/
+godot_project/*.translation
+web/dist/
+*.import.tmp
+
+# Heavy raw AI art & vendor repos (reproducible via scripts)
+assets_pipeline/vendor/
+assets_pipeline/raw_nb3/
+
+# OS & Editor junk
+.DS_Store
+Thumbs.db
+*.log

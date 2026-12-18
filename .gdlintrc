@@ -1,0 +1,18 @@
+max-line-length: 120
+max-file-lines: 600
+max-public-methods: 30
+function-arguments-number: 8
+class-definitions-order:
+  - tools
+  - classnames
+  - extends
+  - docstrings
+  - signals
+  - enums
+  - consts
+  - exports
+  - pubvars
+  - prvvars
+  - onreadypubvars
+  - onreadyprvvars
+  - others

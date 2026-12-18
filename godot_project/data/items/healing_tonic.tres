@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "healing_tonic"
+display_name = "Maple Tonic"
+description = "Restores 45 HP and 8 MP."
+heal_hp = 45
+restore_mp = 8
+vfx_color = Color(0.45, 0.94, 0.62, 1)

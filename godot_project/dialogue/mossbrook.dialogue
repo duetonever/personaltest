@@ -1,0 +1,35 @@
+~ elder_rowan
+if GameState.boss_defeated:
+	Elder Rowan: You bested the Ironhorn Sentinel across the creek! Mossbrook sleeps peacefully tonight.
+	Elder Rowan: Let me brew you warm maple tea anyway.
+	do GameState.heal_party()
+	=> END
+else:
+	Elder Rowan: Welcome to Mossbrook Hamlet, Aria. Notice how the autumn maple canopy parts as you walk beneath it?
+	Elder Rowan: Cross the stone bridge to the east terrace — the Ironhorn Sentinel awaits a worthy challenger.
+	- Rest by the inn hearth (Restore HP/MP & Tonics)
+		do GameState.heal_party()
+		Elder Rowan: Your strength is restored. Good luck across the bridge!
+		=> END
+	- I'm ready to explore
+		Elder Rowan: Press [L] anytime to inspect our 2.5D Walk SDF, Depth X-Ray, and Water layers.
+		=> END
+
+~ ironhorn_sentinel
+if GameState.boss_defeated:
+	Ironhorn Sentinel: My halberd bows to your blade, Aria. Shall we spar once more?
+	- Accept rematch
+		do GameState.start_boss_battle()
+		=> END
+	- Not right now
+		Ironhorn Sentinel: Return whenever your steel longs for a duel.
+		=> END
+else:
+	Ironhorn Sentinel: Halt, traveler! None pass the eastern sanctuary without surviving my Ironhorn Cleave.
+	- Draw blade and challenge the Sentinel!
+		Ironhorn Sentinel: Bold spirit! Show me your Azure Tempest!
+		do GameState.start_boss_battle()
+		=> END
+	- Step back and prepare first
+		Ironhorn Sentinel: Wise. Elder Rowan by the inn can replenish your tonics.
+		=> END

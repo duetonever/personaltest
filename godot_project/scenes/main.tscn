@@ -1,0 +1,96 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scenes/main.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dialogue_box.tscn" id="2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx_ui.wav" id="3"]
+
+[node name="Main" type="Node"]
+script = ExtResource("1")
+
+[node name="SceneRoot" type="Node" parent="."]
+
+[node name="DialogueBox" parent="." instance=ExtResource("2")]
+
+[node name="SfxUI" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("3")
+
+[node name="GlobalUI" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="ToastLabel" type="Label" parent="GlobalUI"]
+visible = false
+offset_left = 40.0
+offset_top = 42.0
+offset_right = 600.0
+offset_bottom = 62.0
+theme_override_colors/font_color = Color(1, 0.94, 0.72, 1)
+theme_override_colors/font_outline_color = Color(0.09, 0.07, 0.12, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 1
+
+[node name="HelpPanel" type="PanelContainer" parent="GlobalUI"]
+visible = false
+offset_left = 152.0
+offset_top = 84.0
+offset_right = 488.0
+offset_bottom = 266.0
+
+[node name="Margin" type="MarginContainer" parent="GlobalUI/HelpPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="HelpLabel" type="Label" parent="GlobalUI/HelpPanel/Margin"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "MOSSBROOK HAMLET — CONTROLS & DEBUG KEYS
+
+WASD / Arrows / Click : 8-Dir Isometric Walk
+Shift                 : Sprint
+E / Enter / Space     : Talk / Advance Dialogue
+L                     : Cycle 2.5D Layer Inspector (SDF/Depth/Water)
+1 / 2                 : Jump to Town / Boss Battle
+3 / 4                 : Full Heal / Toggle Atmosphere
+M / H                 : Mute Audio / Toggle This Help"
+
+[node name="StartOverlay" type="ColorRect" parent="GlobalUI"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.07, 0.06, 0.1, 0.84)
+
+[node name="CenterBox" type="CenterContainer" parent="GlobalUI/StartOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="GlobalUI/StartOverlay/CenterBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="GlobalUI/StartOverlay/CenterBox/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.91, 0.68, 1)
+theme_override_font_sizes/font_size = 18
+text = "MOSSBROOK HAMLET"
+horizontal_alignment = 1
+
+[node name="SubLabel" type="Label" parent="GlobalUI/StartOverlay/CenterBox/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.86, 0.88, 1)
+theme_override_font_sizes/font_size = 11
+text = "Godot 4 + Pixel Barista 2.5D Isometric RPG Slice"
+horizontal_alignment = 1
+
+[node name="StartButton" type="Button" parent="GlobalUI/StartOverlay/CenterBox/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Click or Press Any Key to Begin"

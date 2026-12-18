@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/skill_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "basic_strike"
+display_name = "Blade Strike"
+description = "Swift sword strike with zero MP cost."
+kind = 0
+mp_cost = 0
+power_multiplier = 1.0
+flat_bonus = 4
+vfx_color = Color(0.96, 0.88, 0.56, 1)

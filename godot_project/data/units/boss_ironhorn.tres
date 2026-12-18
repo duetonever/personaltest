@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://core/data/unit_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/data/skill_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/skills/basic_strike.tres" id="3"]
+[ext_resource type="Resource" path="res://data/skills/iron_cleave.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = "boss_ironhorn"
+display_name = "Ironhorn Sentinel"
+max_hp = 140
+max_mp = 24
+attack = 20
+defense = 7
+speed = 10
+is_player = false
+sprite_sheet_path = "res://assets/sprites/boss_ironhorn_idle.png"
+skills = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4")])

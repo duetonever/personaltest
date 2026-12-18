@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EncounterData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/data/encounter_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/units/boss_ironhorn.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "ironhorn_duel"
+title = "Trial of the East Bridge"
+backdrop_path = "res://assets/world/mossbrook/battle_glade.png"
+enemy = ExtResource("2")
+can_retreat = true
+victory_flag = "boss_defeated"
