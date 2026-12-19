@@ -22,11 +22,17 @@ var _beacon: Sprite2D
 func _ready() -> void:
 	if _prompt_label != null:
 		_prompt_label.visible = false
-		_prompt_label.text = "[E] %s" % display_name
 		_prompt_label.z_as_relative = false
 		_prompt_label.z_index = 360
+	_refresh_prompt_text()
+	EventBus.locale_changed.connect(_on_locale_changed)
 	if show_beacon:
 		_setup_beacon()
+
+
+func _exit_tree() -> void:
+	if EventBus.locale_changed.is_connected(_on_locale_changed):
+		EventBus.locale_changed.disconnect(_on_locale_changed)
 
 
 func _process(delta: float) -> void:
@@ -44,6 +50,26 @@ func set_prompt_visible(show_prompt: bool) -> void:
 		_prompt_label.visible = show_prompt
 
 
+func get_localized_name() -> String:
+	if target_scene_id == "inn":
+		return tr("PROMPT_ENTER_INN")
+	if target_scene_id == "town":
+		return tr("PROMPT_EXIT_INN")
+	if dialogue_title == "inn_bed_rest":
+		return tr("PROMPT_REST_BED")
+	return display_name
+
+
+func get_touch_action_label() -> String:
+	if target_scene_id == "inn":
+		return tr("HUD_ACTION_ENTER")
+	if target_scene_id == "town":
+		return tr("HUD_ACTION_EXIT")
+	if dialogue_title == "inn_bed_rest":
+		return tr("HUD_ACTION_REST")
+	return tr("HUD_ACTION_INTERACT")
+
+
 func trigger_interact() -> void:
 	_play_ui_sfx()
 	if not target_scene_id.is_empty():
@@ -52,6 +78,15 @@ func trigger_interact() -> void:
 		return
 	if not dialogue_title.is_empty():
 		EventBus.dialogue_requested.emit(dialogue_path, dialogue_title)
+
+
+func _on_locale_changed(_locale: String) -> void:
+	_refresh_prompt_text()
+
+
+func _refresh_prompt_text() -> void:
+	if _prompt_label != null:
+		_prompt_label.text = "[E] %s" % get_localized_name()
 
 
 func _setup_beacon() -> void:

@@ -14,3 +14,5 @@ signal toast_requested(message: String)
 signal atmosphere_toggled(enabled: bool)
 signal mute_toggled(muted: bool)
 signal help_toggled
+signal locale_changed(locale: String)
+signal interact_target_changed(action_label: String, available: bool)

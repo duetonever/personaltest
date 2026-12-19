@@ -14,6 +14,7 @@ var _flicker_time: float = 0.0
 @onready var _clean_plate: Sprite2D = $CleanPlate as Sprite2D
 @onready var _layers: SceneLayers25D = $SceneLayers25D as SceneLayers25D
 @onready var _player: Player25D = $Actors/Player as Player25D
+@onready var _kael_follower: Follower25D = get_node_or_null("Actors/KaelFollower") as Follower25D
 @onready var _innkeeper: NpcActor25D = $Actors/Innkeeper as NpcActor25D
 @onready var _rest_bed: WorldPortal25D = $Actors/RestBed as WorldPortal25D
 @onready var _exit_portal: WorldPortal25D = $Actors/ExitPortal as WorldPortal25D
@@ -21,6 +22,7 @@ var _flicker_time: float = 0.0
 @onready var _chandelier_glow: Sprite2D = $AmbientVFX/ChandelierGlow as Sprite2D
 @onready var _hearth_embers: CPUParticles2D = $AmbientVFX/HearthEmbers as CPUParticles2D
 @onready var _atmosphere: ColorRect = $AtmosphereLayer/TiltShiftRect as ColorRect
+@onready var _hud: PartyHudUI = get_node_or_null("InnHUD") as PartyHudUI
 
 
 func _ready() -> void:
@@ -34,6 +36,10 @@ func _ready() -> void:
 	var pickups: Array[WorldPickup25D] = []
 	var portals: Array[WorldPortal25D] = [_rest_bed, _exit_portal]
 	_player.bind_world(_layers, npcs, depth_tex, pickups, portals)
+	if _kael_follower != null:
+		_kael_follower.bind_leader(_player, _layers, depth_tex)
+	if _hud != null:
+		_hud.bind_player(_player)
 
 	_setup_hearth_vfx()
 	_atmosphere.visible = GameState.atmosphere_enabled

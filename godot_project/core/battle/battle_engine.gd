@@ -136,6 +136,15 @@ func setup_party(
 	return events
 
 
+func apply_party_bonuses(bonus_atk: int, bonus_max_mp: int, start_mps: Array[int] = []) -> void:
+	for i in range(heroes.size()):
+		var h: BattleCombatant = heroes[i]
+		h.bonus_attack = maxi(bonus_atk, 0)
+		h.bonus_max_mp = maxi(bonus_max_mp, 0)
+		if i < start_mps.size():
+			h.mp = clampi(start_mps[i], 0, h.get_max_mp())
+
+
 func get_active_hero() -> BattleCombatant:
 	if active_hero_idx >= 0 and active_hero_idx < heroes.size():
 		return heroes[active_hero_idx]

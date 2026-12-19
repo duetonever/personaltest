@@ -2,9 +2,18 @@ class_name DialogueBoxUI
 extends CanvasLayer
 
 ## Pixel-art 640x360 RPG Dialogue UI powered by Godot Dialogue Manager.
-## Supports clean keyboard (Up/Down/W/S + Enter/E/Space) and mouse choice menus.
+## Supports bilingual ZH/EN speaker/hint translation, keyboard, mouse, and touch controls.
 
 const CHARS_PER_SEC: float = 48.0
+const SPEAKER_KEYS: Dictionary = {
+	"Elder Rowan": "CHAR_ELDER_ROWAN",
+	"Innkeeper Rowan": "CHAR_INNKEEPER_ROWAN",
+	"Ironhorn Sentinel": "CHAR_IRONHORN",
+	"Narrator": "CHAR_NARRATOR",
+	"Ranger's Note": "CHAR_RANGER_NOTE",
+	"Aria": "CHAR_ARIA",
+	"Kael": "CHAR_KAEL",
+}
 
 var _resource: DialogueResource
 var _current_line: DialogueLine
@@ -94,6 +103,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mb := event as InputEventMouseButton
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and not _awaiting_choice:
 			advance_pressed = true
+	elif event is InputEventScreenTouch:
+		var st := event as InputEventScreenTouch
+		if st.pressed:
+			GameState.mark_touch_input()
+			if not _awaiting_choice:
+				advance_pressed = true
 	if not advance_pressed:
 		return
 
@@ -119,13 +134,20 @@ func _advance_to(line_key: String) -> void:
 		return
 
 	_current_line = next_line
-	_speaker_label.text = next_line.character if not next_line.character.is_empty() else "Narrator"
+	var raw_speaker: String = next_line.character if not next_line.character.is_empty() else "Narrator"
+	_speaker_label.text = _localize_speaker(raw_speaker)
 	_body_label.text = next_line.text
 	_body_label.visible_characters = 0
 	_char_accum = 0.0
 	_last_blip_char = -1
 	_typing = true
-	_hint_label.text = "[E / Enter] ..."
+	_hint_label.text = tr("DLG_HINT_TYPING")
+
+
+func _localize_speaker(raw_speaker: String) -> String:
+	if SPEAKER_KEYS.has(raw_speaker):
+		return tr(str(SPEAKER_KEYS[raw_speaker]))
+	return raw_speaker
 
 
 func _finish_typing() -> void:
@@ -134,13 +156,13 @@ func _finish_typing() -> void:
 	if _current_line != null and not _current_line.responses.is_empty():
 		_show_choices(_current_line.responses)
 	else:
-		_hint_label.text = "[E / Enter / Click] Continue"
+		_hint_label.text = tr("DLG_HINT_CONTINUE")
 
 
 func _show_choices(responses: Array) -> void:
 	_clear_choices()
 	_awaiting_choice = true
-	_hint_label.text = "[Up/Down] Select  |  [E / Enter] Confirm"
+	_hint_label.text = tr("DLG_HINT_CHOICE")
 	for idx in range(responses.size()):
 		var resp: DialogueResponse = responses[idx] as DialogueResponse
 		if resp == null or not resp.is_allowed:
@@ -148,7 +170,8 @@ func _show_choices(responses: Array) -> void:
 		var choice_idx: int = _choice_buttons.size()
 		var btn := Button.new()
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.add_theme_font_size_override("font_size", 11)
+		btn.custom_minimum_size = Vector2(0.0, 20.0)
+		btn.add_theme_font_size_override("font_size", 12)
 		btn.pressed.connect(_on_choice_selected.bind(resp.next_id))
 		btn.mouse_entered.connect(_select_choice.bind(choice_idx))
 		btn.focus_entered.connect(_on_choice_focused.bind(choice_idx))

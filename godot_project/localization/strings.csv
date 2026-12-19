@@ -1,0 +1,165 @@
+keys,en,zh
+UI_TITLE,MOSSBROOK HAMLET,苔溪村
+UI_SUBTITLE,Aria & Kael — 2.5D Isometric RPG Slice,艾莉亚与凯尔 — 2.5D 等距像素 RPG
+UI_CONTINUE,Continue,继续冒险
+UI_NEW_GAME,New Game,新的旅程
+UI_LANG_TOGGLE,Language: EN / 中文,语言：中文 / EN
+UI_HELP_BODY,"MOSSBROOK HAMLET — CONTROLS & SHORTCUTS
+
+WASD / Arrows / Tap   : 8-Dir Isometric Walk
+Shift                 : Sprint
+E / Enter / Space     : Talk / Portal / Rest & Save
+F5                    : Quick Save Progress
+L                     : Cycle 2.5D Layer Inspector
+1 / 2                 : Return to World / 2vN Boss Battle
+3 / 4                 : Full Party Heal / Toggle Atmosphere
+M / H                 : Mute Audio / Toggle This Help","苔溪村 — 操作说明与快捷键
+
+WASD / 方向键 / 点击  : 8方向等距行走
+Shift                 : 疾跑
+E / 回车 / 空格       : 对话 / 进出建筑 / 休息存档
+F5                    : 快速存档
+L                     : 切换 2.5D 图层调试器
+1 / 2                 : 返回村庄 / 进入 2vN Boss 战
+3 / 4                 : 全队满状态恢复 / 切换暖色氛围
+M / H                 : 静音切换 / 打开或关闭帮助"
+HUD_CLEARED,[Cleared],[已讨伐]
+HUD_TONIC_FMT,Tonic x%d,药剂 x%d
+HUD_HINT_TOWN,[F5] Save | [H] Help | [L] Layers | [2] Boss,[F5]存档 | [H]帮助 | [L]图层 | [2]Boss
+HUD_HINT_INN,[F5] Save | [H] Help | [L] Layers,[F5]存档 | [H]帮助 | [L]图层
+HUD_BTN_SAVE,Save,存档
+HUD_BTN_MUTE,Mute,静音
+HUD_BTN_UNMUTE,Sound,声音
+HUD_BTN_HELP,Help,帮助
+HUD_BTN_LANG,中文,EN
+HUD_ACTION_TALK,Talk,对话
+HUD_ACTION_ENTER,Enter,进入
+HUD_ACTION_EXIT,Exit,离开
+HUD_ACTION_REST,Rest,休息
+HUD_ACTION_OPEN,Open,开启
+HUD_ACTION_INTERACT,Act,交互
+HUD_EQUIP_ATK,+%d ATK,攻+%d
+HUD_EQUIP_MP,+%d MP,魔+%d
+TOAST_WELCOME_BACK,Welcome back! Saved journey restored.,欢迎回来！已读取冒险进度。
+TOAST_WELCOME_NEW,Welcome to Mossbrook Hamlet! Enter the Hearth Inn or cross the bridge.,欢迎来到苔溪村！可进入暖炉旅馆或跨过石桥探索。
+TOAST_ENTERED_INN,Entered Mossbrook Hearth Inn.,已进入苔溪暖炉旅馆。
+TOAST_RETURNED_TOWN,Stepped back into Mossbrook Hamlet.,已回到苔溪村广场。
+TOAST_DEBUG_TOWN,[Debug 1] Returned to Mossbrook.,[调试 1] 已返回苔溪村。
+TOAST_ATMO_ON,Atmosphere overlay: ON,暖色氛围滤镜：开
+TOAST_ATMO_OFF,Atmosphere overlay: OFF,暖色氛围滤镜：关
+TOAST_AUDIO_MUTED,Audio: MUTED,音频：静音
+TOAST_AUDIO_ON,Audio: ON,音频：开启
+TOAST_SAVED,Game Saved!,进度已保存！
+TOAST_SAVE_FAILED,Save failed.,保存失败。
+TOAST_PARTY_RESTED,Party rested! Aria & Kael HP/MP & Tonics restored.,队伍已休整！艾莉亚与凯尔体力、魔力与药剂已恢复。
+TOAST_NOT_ENOUGH_GOLD,Not enough Gold (%dG needed).,金币不足（需要 %dG）。
+TOAST_BOUGHT_TONIC,Purchased Maple Tonic (-%dG)!,购入枫糖药剂（-%dG）！
+TOAST_ALREADY_OWNED,Already equipped: %s.,已装备：%s。
+TOAST_BOUGHT_EQUIP,Equipped %s! (%s),已装备 %s！（%s）
+TOAST_BATTLE_VICTORY,Victory! Ironhorn Sentinel & Thorn Imps defeated — progress auto-saved!,胜利！击败铁角守卫与荆棘小鬼——进度已自动保存！
+TOAST_BATTLE_RETREAT,Retreated safely to Mossbrook Hamlet.,已安全撤回苔溪村。
+TOAST_BATTLE_DEFEAT,Rested at the inn hearth. Ready to try again!,已在旅馆暖炉旁休整完毕，随时再战！
+TOAST_CACHE_FOUND,Discovered %s! +%d Maple Tonic,发现 %s！获得枫糖药剂 +%d
+TOAST_LANG_SWITCHED,Language switched to English.,已切换为简体中文。
+CHAR_ARIA,Aria,艾莉亚
+CHAR_KAEL,Kael,凯尔
+CHAR_ELDER_ROWAN,Elder Rowan,罗文长老
+CHAR_INNKEEPER_ROWAN,Innkeeper Rowan,旅馆老板罗文
+CHAR_IRONHORN,Ironhorn Sentinel,铁角守卫
+CHAR_IRONHORN_SHORT,Ironhorn,铁角
+CHAR_THORN_IMP,Thorn Imp,荆棘小鬼
+CHAR_THORN_IMP_SHORT,Imp,小鬼
+CHAR_NARRATOR,Narrator,旁白
+CHAR_RANGER_NOTE,Ranger's Note,游侠便条
+PROMPT_ENTER_INN,Enter Hearth Inn,进入暖炉旅馆
+PROMPT_EXIT_INN,Exit to Mossbrook,返回苔溪村
+PROMPT_REST_BED,Rest & Save,休息并存档
+PROMPT_MAPLE_CACHE,Maple Shrine Cache,枫树秘匣
+PROMPT_MAPLE_CACHE_OPENED,Opened Maple Cache,已开启的枫树秘匣
+DLG_HINT_TYPING,[E / Enter] ...,[E / 回车] ...
+DLG_HINT_CONTINUE,[E / Enter / Tap] Continue,[E / 回车 / 点击] 继续
+DLG_HINT_CHOICE,[Up/Down] Select  |  [E / Enter] Confirm,[上下键] 选择  |  [E / 回车] 确认
+EQUIP_MAPLE_CHARM,Maple Charm,红枫护符
+EQUIP_MAPLE_CHARM_DESC,+5 ATK for Aria & Kael,全队攻击 +5
+EQUIP_FROST_RING,Frost Ring,霜华指环
+EQUIP_FROST_RING_DESC,+10 Max MP for Aria & Kael,全队魔力上限 +10
+SKILL_BASIC_STRIKE,Strike,斩击
+SKILL_AZURE_SLASH,Azure 8M,苍蓝斩 8魔
+SKILL_GUARD_STANCE,Guard +6M,防御 +6魔
+SKILL_FROST_LANCE,Frost 4M,冰枪 4魔
+SKILL_GLACIAL_NOVA,Nova 10M,霜星 10魔
+SKILL_FROST_BARRIER,Heal 6M,霜愈 6魔
+SKILL_IRON_CLEAVE,Ironhorn Cleave,铁角裂斩
+SKILL_DESC_BASIC_STRIKE,Swift blade strike. Breaks Blade-weak shields.,迅捷剑击，可削减弱剑护盾。
+SKILL_DESC_AZURE_SLASH,Arcane crescent slash (8 MP). Shatters Arcane shields.,苍蓝奥术斩（8魔），专克奥术护盾。
+SKILL_DESC_GUARD_STANCE,Halves incoming damage this round and restores +6 MP.,本回合减伤 50% 并恢复 6 点魔力。
+SKILL_DESC_FROST_LANCE,Focused frost bolt (4 MP). Pierces Frost-weak shields.,凝霜冰枪（4魔），击穿弱冰护盾。
+SKILL_DESC_GLACIAL_NOVA,AoE frost storm (10 MP). Hits all foes & cracks shields!,极寒霜星（10魔），全体冰属性攻击并群破护盾！
+SKILL_DESC_FROST_BARRIER,Restores party HP (6 MP) with soothing frost ward.,霜华护壁（6魔），为全队恢复体力。
+BATTLE_NEXT,Next: ,行动顺：
+BATTLE_YOUR_TURN,> %s'S TURN,> %s 的回合
+BATTLE_VICTORY_BANNER,* VICTORY! +%dG,* 胜利！+%dG
+BATTLE_DEFEAT_BANNER,X DEFEATED,X 队伍战败
+BATTLE_RESOLVING,... RESOLVING,... 结算中
+BATTLE_BTN_TARGET,Target [T],目标 [T]
+BATTLE_BTN_BOOST,Boost [B],增幅 [B]
+BATTLE_BTN_BOOST_ON,BOOST ON!,增幅就绪!
+BATTLE_BTN_RETREAT,Retreat,撤退
+BATTLE_TELEGRAPH,! WARNING: %s incoming - Break or Guard !,! 警告：%s 即将来袭——破盾或防御 !
+BATTLE_KO,[KO],[击倒]
+BATTLE_BRK,[BRK 1.5x],[破防 1.5x]
+BATTLE_POPUP_BREAK,BREAK!!,破防!!
+BATTLE_POPUP_STUNNED,STUNNED!,眩晕!
+BATTLE_POPUP_SHIELDS,SHIELDS UP!,护盾恢复!
+BATTLE_POPUP_PHASE2,PHASE 2!,二阶段!
+LAYER_WALK,[L] Walk SDF + Elevation (R=SDF@128, G=elev_z*4, B=Surface),[L] 可行走 SDF 与高度图 (R=距离场, G=海拔, B=地表)
+LAYER_DEPTH,[L] V2.0 Depth Map (R/B=SortD, G=0.5 Canopy X-Ray),[L] V2.0 深度遮挡图 (R/B=深度, G=0.5 树冠透视)
+LAYER_WATER,[L] Pixel Water SDF (R=Archetype, G=Shore SDF, B=Plunge),[L] 像素水面 SDF (R=水体类型, G=岸距, B=落水)
+DLG_ELDER_POST_1,Aria and Kael shattered the Ironhorn Sentinel and his Thorn Imps across the creek! Mossbrook sleeps peacefully tonight.,艾莉亚与凯尔在溪畔击溃了铁角守卫与荆棘小鬼！今晚苔溪村终于可以安枕无忧了。
+DLG_ELDER_POST_2,Step inside the Hearth Inn anytime — warm cider and a soft bed await you both.,随时欢迎去暖炉旅馆歇脚——热苹果酒和松软羽床正等着你们俩。
+DLG_ELDER_PRE_1,Welcome to Mossbrook Hamlet, Aria — and good to see Kael the Frost Arcanist riding beside you!,欢迎来到苔溪村，艾莉亚——很高兴看到霜法术士凯尔也与你同行！
+DLG_ELDER_PRE_2,Across the stone bridge waits the Ironhorn Sentinel flanked by two Thorn Imps.,跨过石桥就是铁角守卫，他身旁还护卫着两只荆棘小鬼。
+DLG_ELDER_OPT_TACTICS,Ask for 2vN combat tactics,询问 2vN 战斗战术
+DLG_ELDER_TACTICS_1,The Ironhorn Sentinel carries 3 Shields weak to Arcane and Frost, while each Thorn Imp holds 2 Shields weak to Blade and Frost.,铁角守卫拥有 3 层弱奥术与冰的护盾，而每只荆棘小鬼拥有 2 层弱剑与冰的护盾。
+DLG_ELDER_TACTICS_2,Have Kael unleash Glacial Nova (AoE Frost) to crack every enemy Shield at once, then trigger BREAK for 1.5x damage and a skipped foe turn!,让凯尔施放「极寒霜星」群体冰攻，可同时削减所有敌人护盾；触发破防后将造成 1.5 倍伤害并跳过敌人回合！
+DLG_ELDER_TACTICS_3,Spend +1 Boost Point (BP) to amplify power and shatter an extra Shield — and use Kael's Frost Barrier or Aegis Guard when the Sentinel telegraphs Ironhorn Cleave below 50% HP!,消耗 1 点增幅点（BP）可大幅增伤并多破 1 层护盾；铁角守卫半血以下蓄力「铁角裂斩」时，记得用霜愈或防御！
+DLG_ELDER_TACTICS_4,Step inside the glowing Hearth Inn doorway to buy Maple Tonics (25G) or accessories (+ATK/+MP), rest and save, or check beneath the maple boughs for a hidden cache.,走进发光的暖炉旅馆大门可购买枫糖药剂（25G）或强力饰品（+攻/+魔）、休息存档；红枫树冠下还藏着一只秘匣。
+DLG_ELDER_OPT_REST,Rest by the plaza lantern (Restore Party HP/MP & Tonics),在广场灯柱旁休整（全队满血满魔并补满药剂）
+DLG_ELDER_REST_DONE,Aria and Kael are fully restored. Good luck across the stone bridge!,艾莉亚与凯尔已恢复如初。祝你们过桥旗开得胜！
+DLG_ELDER_OPT_READY,We're ready to explore,我们准备好探索了
+DLG_ELDER_READY_DONE,Press [F5] anytime to Quick Save, or [L] to inspect our 2.5D Walk SDF, Depth X-Ray, and Water layers.,随时可按 [F5] 快速存档，或按 [L] 检视 2.5D 可行走距离场、深度透视与水面图层。
+DLG_INN_GREET,Welcome inside Mossbrook Hearth Inn, Aria and Kael! Pull up a stool by the fire.,欢迎来到苔溪暖炉旅馆，艾莉亚、凯尔！快到炉火旁坐坐。
+DLG_INN_OPT_TONIC,Buy Maple Tonic (25G),购买枫糖药剂（25G）
+DLG_INN_TONIC_OK,Freshly brewed autumn maple tonic! That'll keep both you and Kael standing strong.,新鲜熬制的秋枫药剂！这能让你和凯尔在战场上稳如磐石。
+DLG_INN_TONIC_NO_GOLD,You're a few coins short of 25G. Defeat the Ironhorn Sentinel and his Thorn Imps to earn 80G!,还差几枚金币才够 25G。击败铁角守卫与荆棘小鬼即可赢得 80G 赏金！
+DLG_INN_OPT_CHARM,Buy Maple Charm — +5 ATK (35G),购买红枫护符 — 全队攻击 +5（35G）
+DLG_INN_CHARM_OWNED,You already wear the Maple Charm — its autumn ember boosts both Aria and Kael's attack by +5!,你们已经佩戴着红枫护符了——它的秋焰正为艾莉亚与凯尔提供 +5 攻击！
+DLG_INN_CHARM_OK,A fine choice! The Maple Charm warms your steel and frost staff alike (+5 ATK for the party).,好眼光！红枫护符为你们的剑刃与霜杖都注入了暖焰（全队攻击 +5）。
+DLG_INN_CHARM_NO_GOLD,The Maple Charm costs 35G. Come back once your purse is heavier!,红枫护符售价 35G，等钱袋鼓起来再来吧！
+DLG_INN_OPT_RING,Buy Frost Ring — +10 Max MP (40G),购买霜华指环 — 全队魔力上限 +10（40G）
+DLG_INN_RING_OWNED,You already carry the Frost Ring — both Aria and Kael enjoy +10 Max MP!,你们已经佩戴着霜华指环了——艾莉亚与凯尔均享有 +10 魔力上限！
+DLG_INN_RING_OK,The Frost Ring hums with northern mana! Both Aria and Kael gain +10 Max MP.,霜华指环流转着北方魔力！艾莉亚与凯尔均获得 +10 魔力上限。
+DLG_INN_RING_NO_GOLD,The Frost Ring costs 40G. Defeat the Sentinel across the bridge to earn plenty of Gold!,霜华指环售价 40G，击败石桥对岸的守卫就能赚足金币！
+DLG_INN_OPT_LORE,Ask about Kael & the eastern sanctuary,打听凯尔与东方圣所的消息
+DLG_INN_LORE_1,Kael studied Frost Arcana in the northern spires — his Glacial Nova hits all foes at once, cracking both Thorn Imps and Ironhorn Sentinel together.,凯尔曾在北方尖塔研习霜之奥术——他的「极寒霜星」可一举命中全体敌人，同时削减荆棘小鬼与铁角守卫的护盾。
+DLG_INN_LORE_2,When the fight gets fierce, Kael's Frost Barrier mends the party while Aria shatters Shields with Azure Tempest!,战况胶着时，凯尔的「霜愈护壁」能疗愈全队，艾莉亚则可用苍蓝奥术斩粉碎护盾！
+DLG_INN_OPT_LEAVE,Step away from the counter,离开柜台
+DLG_INN_LEAVE_DONE,The feather bed in the right alcove is always ready whenever you want to rest and save.,右侧壁龛的羽床随时为你们备着，想休息和存档直接过去即可。
+DLG_BED_PROMPT,A warm hearth-lit feather bed sits in the timber alcove. Rest with Aria and Kael to restore full HP/MP and save your journey?,温暖的炉火映照着木壁龛里的羽床。要让艾莉亚与凯尔在此休整并保存进度吗？
+DLG_BED_OPT_REST,Rest & Save Progress,休息并保存进度
+DLG_BED_REST_DONE,Aria and Kael wake refreshed beside the crackling hearth. Progress saved!,艾莉亚与凯尔在噼啪作响的炉火旁精神焕发地醒来。进度已保存！
+DLG_BED_OPT_NO,Not right now,暂不需要
+DLG_BED_NO_DONE,The hearth fire crackles softly in the corner.,角落里的炉火轻轻噼啪作响。
+DLG_BOSS_POST_1,My halberd bows to Aria and Kael alike. Few shatter my 3 Shields and my Thorn Imps so cleanly. Shall we spar once more?,我的战戟向艾莉亚与凯尔致敬。鲜有人能如此利落地击碎我的 3 层护盾与小鬼。可愿再切磋一局？
+DLG_BOSS_OPT_REMATCH,Accept rematch,接受再战
+DLG_BOSS_OPT_NO,Not right now,暂且告退
+DLG_BOSS_NO_POST,Return whenever your steel and frost long for a duel.,待你们的利剑与寒霜渴望对决时，随时再来。
+DLG_BOSS_PRE_1,Halt, travelers! My warded armor holds 3 Shields, and two Thorn Imps guard my flanks — none cross without surviving Ironhorn Cleave!,止步，旅人！我的附魔铠甲拥有 3 层护盾，两只荆棘小鬼护我左右——无人能安然接下我的「铁角裂斩」！
+DLG_BOSS_OPT_CHALLENGE,Draw blade & frost staff — challenge the Sentinel!,拔剑举杖——迎战铁角守卫！
+DLG_BOSS_CHALLENGE_LINE,Bold spirits! Show me what Aria's Arcane blade and Kael's Glacial Nova can do!,好胆识！让我见识艾莉亚的奥术剑刃与凯尔的极寒霜星吧！
+DLG_BOSS_OPT_PREP,Step back and prepare first,退后整备后再战
+DLG_BOSS_PREP_LINE,Wise. Visit the Hearth Inn to stock Maple Tonics or speak with Elder Rowan first.,明智之举。先去暖炉旅馆补给枫糖药剂、置办饰品，或向罗文长老请教战术吧。
+DLG_CACHE_FOUND_1,Beneath the crimson maple canopy, you uncover a moss-wrapped cedar cache containing a fresh Maple Tonic and a folded ranger's note.,在绯红枫树冠下，你们发现一只覆满青苔的雪松秘匣，里面装着一瓶新鲜枫糖药剂和折好的游侠便条。
+DLG_CACHE_FOUND_2,"Left a spare tonic beneath the overhanging maple. Remember: Kael's Glacial Nova hits every foe with Frost — shatter the Thorn Imps and Ironhorn Sentinel together for BREAK!","“在垂荫红枫下留了一瓶备用药剂。切记：凯尔的极寒霜星能以寒霜横扫全体敌人——同时击碎小鬼与铁角守卫的护盾触发破防！”"
+DLG_CACHE_EMPTY_1,The hidden cedar cache beneath the maple boughs is empty, save for the ranger's weathered note.,红枫枝桠下的雪松秘匣已经空了，只剩下游侠那张风化的便条。
+DLG_CACHE_EMPTY_2,"Frost Lance, Glacial Nova, and Azure Tempest shatter the Sentinel's ward. Trigger BREAK for 1.5x damage!","“冰枪、极寒霜星与苍蓝斩皆可击碎守卫护盾。触发破防可造成 1.5 倍伤害！”"

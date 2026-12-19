@@ -2,7 +2,7 @@ class_name Player25D
 extends Node2D
 
 ## Pixel Barista V2.0 8-direction Isometric Player Controller with SDF wall sliding,
-## per-pixel Depth + Canopy X-Ray sync, and proximity NPC interaction.
+## per-pixel Depth + Canopy X-Ray sync, touch/mouse tap-to-walk, and proximity interaction.
 
 const AXIS_MAP: Array[int] = [5, 0, 1, 6, 3, 2, 7, 4, 3]
 const BRIDGE_VISUAL_ELEV_SCALE: float = 0.25
@@ -38,6 +38,8 @@ var _moving: bool = false
 var _has_target: bool = false
 var _target_pos: Vector2 = Vector2.ZERO
 var _shadow: Sprite2D
+var _last_action_label: String = ""
+var _last_action_avail: bool = false
 
 @onready var _sprite: Sprite2D = $Sprite2D as Sprite2D
 
@@ -69,6 +71,29 @@ func bind_world(
 		if shadow_mat != null and depth_tex != null:
 			shadow_mat.set_shader_parameter("depth_map", depth_tex)
 	_sync_depth()
+	_refresh_nearest_npc()
+
+
+func trigger_nearest_interact() -> bool:
+	if GameState.input_locked:
+		return false
+	if _nearest_npc != null:
+		_has_target = false
+		_face_towards(_nearest_npc.position)
+		_nearest_npc.face_towards(position)
+		_nearest_npc.trigger_interact()
+		return true
+	if _nearest_pickup != null:
+		_has_target = false
+		_face_towards(_nearest_pickup.position)
+		_nearest_pickup.trigger_interact()
+		return true
+	if _nearest_portal != null:
+		_has_target = false
+		_face_towards(_nearest_portal.position)
+		_nearest_portal.trigger_interact()
+		return true
+	return false
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -76,38 +101,32 @@ func _unhandled_input(event: InputEvent) -> void:
 		_has_target = false
 		return
 	if event.is_action_pressed("interact"):
-		if _nearest_npc != null:
-			_has_target = false
-			_face_towards(_nearest_npc.position)
-			_nearest_npc.face_towards(position)
-			_nearest_npc.trigger_interact()
-			get_viewport().set_input_as_handled()
-			return
-		if _nearest_pickup != null:
-			_has_target = false
-			_face_towards(_nearest_pickup.position)
-			_nearest_pickup.trigger_interact()
-			get_viewport().set_input_as_handled()
-			return
-		if _nearest_portal != null:
-			_has_target = false
-			_face_towards(_nearest_portal.position)
-			_nearest_portal.trigger_interact()
+		if trigger_nearest_interact():
 			get_viewport().set_input_as_handled()
 			return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-			var click_pos: Vector2 = get_global_mouse_position()
-			if _layers == null or _layers.is_walkable(click_pos):
-				_target_pos = click_pos
-				_has_target = true
+			_try_set_walk_target(get_global_mouse_position())
+	elif event is InputEventScreenTouch:
+		var st := event as InputEventScreenTouch
+		if st.pressed:
+			GameState.mark_touch_input()
+			var world_pos: Vector2 = get_canvas_transform().affine_inverse() * st.position
+			_try_set_walk_target(world_pos)
+
+
+func _try_set_walk_target(click_pos: Vector2) -> void:
+	if _layers == null or _layers.is_walkable(click_pos):
+		_target_pos = click_pos
+		_has_target = true
 
 
 func _physics_process(delta: float) -> void:
 	if GameState.input_locked:
 		_moving = false
 		_hide_all_prompts()
+		_emit_interact_state("", false)
 		_advance_anim(delta, false)
 		return
 
@@ -323,6 +342,25 @@ func _refresh_nearest_npc() -> void:
 		pickup.set_prompt_visible(pickup == _nearest_pickup and not GameState.input_locked)
 	for portal in _portals:
 		portal.set_prompt_visible(portal == _nearest_portal and not GameState.input_locked)
+
+	if GameState.input_locked:
+		_emit_interact_state("", false)
+	elif _nearest_npc != null:
+		_emit_interact_state(_nearest_npc.get_touch_action_label(), true)
+	elif _nearest_pickup != null:
+		_emit_interact_state(_nearest_pickup.get_touch_action_label(), true)
+	elif _nearest_portal != null:
+		_emit_interact_state(_nearest_portal.get_touch_action_label(), true)
+	else:
+		_emit_interact_state("", false)
+
+
+func _emit_interact_state(label_txt: String, avail: bool) -> void:
+	if label_txt == _last_action_label and avail == _last_action_avail:
+		return
+	_last_action_label = label_txt
+	_last_action_avail = avail
+	EventBus.interact_target_changed.emit(label_txt, avail)
 
 
 func _face_towards(target_pos: Vector2) -> void:

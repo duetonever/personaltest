@@ -1,4 +1,4 @@
-[gd_scene load_steps=28 format=3]
+[gd_scene load_steps=31 format=3]
 
 [ext_resource type="Script" path="res://scenes/world/town.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/world/scene_layers_25d.gd" id="2"]
@@ -20,6 +20,8 @@
 [ext_resource type="Script" path="res://scenes/entities/world_pickup_25d.gd" id="18"]
 [ext_resource type="Script" path="res://scenes/entities/world_portal_25d.gd" id="19"]
 [ext_resource type="PackedScene" path="res://scenes/ui/party_hud.tscn" id="20"]
+[ext_resource type="Script" path="res://scenes/entities/follower_25d.gd" id="21"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hero_kael_idle.png" id="22"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_water"]
 shader = ExtResource("3")
@@ -34,6 +36,14 @@ shader_parameter/depth_map = ExtResource("6")
 shader_parameter/scene_size = Vector2(640, 360)
 shader_parameter/actor_depth = 212.0
 shader_parameter/is_player = true
+shader_parameter/depth_v2 = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_kael"]
+shader = ExtResource("11")
+shader_parameter/depth_map = ExtResource("6")
+shader_parameter/scene_size = Vector2(640, 360)
+shader_parameter/actor_depth = 220.0
+shader_parameter/is_player = false
 shader_parameter/depth_v2 = true
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_elder"]
@@ -107,6 +117,18 @@ walk_sheet = ExtResource("10")
 [node name="Sprite2D" type="Sprite2D" parent="Actors/Player"]
 material = SubResource("ShaderMaterial_player")
 texture = ExtResource("9")
+offset = Vector2(0, -25)
+region_enabled = true
+region_rect = Rect2(0, 192, 64, 64)
+
+[node name="KaelFollower" type="Node2D" parent="Actors"]
+position = Vector2(192, 220)
+script = ExtResource("21")
+idle_sheet = ExtResource("22")
+
+[node name="Sprite2D" type="Sprite2D" parent="Actors/KaelFollower"]
+material = SubResource("ShaderMaterial_kael")
+texture = ExtResource("22")
 offset = Vector2(0, -25)
 region_enabled = true
 region_rect = Rect2(0, 192, 64, 64)

@@ -161,8 +161,8 @@ func _update_debug_ui() -> void:
 			0:
 				_debug_label.text = ""
 			1:
-				_debug_label.text = "[L] Walk SDF + Elevation (R=SDF@128, G=elev_z*4, B=Surface)"
+				_debug_label.text = tr("LAYER_WALK")
 			2:
-				_debug_label.text = "[L] V2.0 Depth Map (R/B=SortD, G=0.5 Canopy X-Ray)"
+				_debug_label.text = tr("LAYER_DEPTH")
 			_:
-				_debug_label.text = "[L] Pixel Water SDF (R=Archetype, G=Shore SDF, B=Plunge)"
+				_debug_label.text = tr("LAYER_WATER")

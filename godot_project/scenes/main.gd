@@ -2,7 +2,7 @@ extends Node
 
 ## Root Vertical-Slice Coordinator:
 ## - Manages Town <-> Hearth Inn <-> Battle transitions with smooth screen fade
-## - Provides WebGL2 Click-to-Start AudioContext unlock gate with Continue / New Game
+## - Provides WebGL2 Click-to-Start AudioContext unlock gate with Continue / New Game / EN-ZH toggle
 ## - Coordinates AudioManager BGM, SaveManager quick/auto-save, and 1/2/3/4/F5/M/H hotkeys
 
 const TOWN_SCENE: PackedScene = preload("res://scenes/world/town.tscn")
@@ -21,9 +21,14 @@ var _current_bgm: String = ""
 @onready var _scene_root: Node = $SceneRoot
 @onready var _transition_fade: ColorRect = $GlobalUI/TransitionFade as ColorRect
 @onready var _start_overlay: Control = $GlobalUI/StartOverlay as Control
+@onready var _title_label: Label = $GlobalUI/StartOverlay/CenterBox/TitleCard/Margin/VBox/TitleLabel as Label
+@onready var _sub_label: Label = $GlobalUI/StartOverlay/CenterBox/TitleCard/Margin/VBox/SubLabel as Label
 @onready var _continue_button: Button = $GlobalUI/StartOverlay/CenterBox/TitleCard/Margin/VBox/ContinueButton as Button
 @onready var _new_game_button: Button = $GlobalUI/StartOverlay/CenterBox/TitleCard/Margin/VBox/NewGameButton as Button
+@onready var _lang_button: Button = $GlobalUI/StartOverlay/CenterBox/TitleCard/Margin/VBox/LangButton as Button
 @onready var _help_panel: PanelContainer = $GlobalUI/HelpPanel as PanelContainer
+@onready var _help_label: Label = $GlobalUI/HelpPanel/Margin/VBox/HelpLabel as Label
+@onready var _help_lang_button: Button = $GlobalUI/HelpPanel/Margin/VBox/HelpLangButton as Button
 @onready var _toast_label: Label = $GlobalUI/ToastLabel as Label
 @onready var _sfx_ui: AudioStreamPlayer = $SfxUI as AudioStreamPlayer
 
@@ -33,16 +38,21 @@ func _ready() -> void:
 	EventBus.battle_finished.connect(_on_battle_finished)
 	EventBus.dialogue_ended.connect(_on_dialogue_ended)
 	EventBus.toast_requested.connect(_show_toast)
+	EventBus.help_toggled.connect(_on_help_toggled)
+	EventBus.locale_changed.connect(_on_locale_changed)
 	if EventBus.has_signal("scene_change_requested"):
 		EventBus.connect("scene_change_requested", Callable(self, "_on_scene_change_requested"))
 	_continue_button.pressed.connect(_on_continue_pressed)
 	_new_game_button.pressed.connect(_on_new_game_pressed)
+	_lang_button.pressed.connect(_on_lang_toggle_pressed)
+	_help_lang_button.pressed.connect(_on_lang_toggle_pressed)
 
 	_help_panel.visible = false
 	_toast_label.visible = false
 	if _transition_fade != null:
 		_transition_fade.visible = false
 		_transition_fade.color = Color(0.05, 0.04, 0.08, 0.0)
+	_refresh_localized_texts()
 	_refresh_start_menu()
 	GameState.input_locked = true
 	_load_world_scene("town")
@@ -57,6 +67,10 @@ func _exit_tree() -> void:
 		EventBus.dialogue_ended.disconnect(_on_dialogue_ended)
 	if EventBus.toast_requested.is_connected(_show_toast):
 		EventBus.toast_requested.disconnect(_show_toast)
+	if EventBus.help_toggled.is_connected(_on_help_toggled):
+		EventBus.help_toggled.disconnect(_on_help_toggled)
+	if EventBus.locale_changed.is_connected(_on_locale_changed):
+		EventBus.locale_changed.disconnect(_on_locale_changed)
 	if EventBus.has_signal("scene_change_requested"):
 		var cb := Callable(self, "_on_scene_change_requested")
 		if EventBus.is_connected("scene_change_requested", cb):
@@ -71,6 +85,9 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		GameState.mark_touch_input()
+
 	if not _started:
 		_handle_start_overlay_input(event)
 		return
@@ -86,7 +103,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_1:
 				if _in_battle:
 					var target_id: String = _get_current_world_scene_id()
-					_transition_to_world(target_id, "[Debug 1] Returned to Mossbrook.")
+					_transition_to_world(target_id, tr("TOAST_DEBUG_TOWN"))
 			KEY_2:
 				if not _in_battle and not GameState.input_locked:
 					GameState.start_boss_battle()
@@ -94,15 +111,50 @@ func _unhandled_input(event: InputEvent) -> void:
 				GameState.heal_party()
 			KEY_4:
 				GameState.toggle_atmosphere()
-				_show_toast("Atmosphere overlay: %s" % ("ON" if GameState.atmosphere_enabled else "OFF"))
+				_show_toast(tr("TOAST_ATMO_ON") if GameState.atmosphere_enabled else tr("TOAST_ATMO_OFF"))
 			KEY_F5:
 				if not _in_battle:
 					_quick_save()
 			KEY_M:
 				GameState.toggle_mute()
-				_show_toast("Audio: %s" % ("MUTED" if GameState.is_muted else "ON"))
+				_show_toast(tr("TOAST_AUDIO_MUTED") if GameState.is_muted else tr("TOAST_AUDIO_ON"))
 			KEY_H:
 				_help_panel.visible = not _help_panel.visible
+
+
+func _refresh_localized_texts() -> void:
+	if _title_label != null:
+		_title_label.text = tr("UI_TITLE")
+	if _sub_label != null:
+		_sub_label.text = tr("UI_SUBTITLE")
+	if _continue_button != null:
+		_continue_button.text = tr("UI_CONTINUE")
+	if _new_game_button != null:
+		_new_game_button.text = tr("UI_NEW_GAME")
+	if _lang_button != null:
+		_lang_button.text = tr("UI_LANG_TOGGLE")
+	if _help_lang_button != null:
+		_help_lang_button.text = tr("UI_LANG_TOGGLE")
+	if _help_label != null:
+		_help_label.text = tr("UI_HELP_BODY")
+
+
+func _on_locale_changed(_locale: String) -> void:
+	_refresh_localized_texts()
+
+
+func _on_lang_toggle_pressed() -> void:
+	GameState.toggle_locale()
+	_play_ui_sfx()
+	if _started:
+		_show_toast(tr("TOAST_LANG_SWITCHED"))
+
+
+func _on_help_toggled() -> void:
+	if not _started:
+		return
+	_help_panel.visible = not _help_panel.visible
+	_play_ui_sfx()
 
 
 func _refresh_start_menu() -> void:
@@ -120,16 +172,28 @@ func _handle_start_overlay_input(event: InputEvent) -> void:
 	var k := event as InputEventKey
 	if not k.pressed or k.echo:
 		return
-	if k.keycode == KEY_UP or k.keycode == KEY_W or k.keycode == KEY_DOWN or k.keycode == KEY_S:
-		if _continue_button.visible:
-			if _continue_button.has_focus():
-				_new_game_button.grab_focus()
-			else:
-				_continue_button.grab_focus()
-			get_viewport().set_input_as_handled()
+	var buttons: Array[Button] = []
+	if _continue_button.visible:
+		buttons.append(_continue_button)
+	buttons.append(_new_game_button)
+	buttons.append(_lang_button)
+	var cur_idx: int = 0
+	for i in range(buttons.size()):
+		if buttons[i].has_focus():
+			cur_idx = i
+			break
+	if k.keycode == KEY_UP or k.keycode == KEY_W:
+		buttons[(cur_idx - 1 + buttons.size()) % buttons.size()].grab_focus()
+		get_viewport().set_input_as_handled()
+		return
+	if k.keycode == KEY_DOWN or k.keycode == KEY_S:
+		buttons[(cur_idx + 1) % buttons.size()].grab_focus()
+		get_viewport().set_input_as_handled()
 		return
 	if k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER or k.keycode == KEY_SPACE or k.keycode == KEY_E:
-		if _continue_button.visible and _continue_button.has_focus():
+		if _lang_button.has_focus():
+			_on_lang_toggle_pressed()
+		elif _continue_button.visible and _continue_button.has_focus():
 			_on_continue_pressed()
 		else:
 			_on_new_game_pressed()
@@ -151,9 +215,9 @@ func _on_continue_pressed() -> void:
 	var target_id: String = _get_current_world_scene_id() if loaded else "town"
 	_load_world_scene(target_id)
 	if loaded:
-		_show_toast("Welcome back! Saved journey restored.")
+		_show_toast(tr("TOAST_WELCOME_BACK"))
 	else:
-		_show_toast("Welcome to Mossbrook Hamlet! Enter the Hearth Inn or cross the bridge.")
+		_show_toast(tr("TOAST_WELCOME_NEW"))
 
 
 func _on_new_game_pressed() -> void:
@@ -168,7 +232,7 @@ func _on_new_game_pressed() -> void:
 	_play_ui_sfx()
 	_play_bgm("town")
 	_load_world_scene("town")
-	_show_toast("Welcome to Mossbrook Hamlet! Enter the Hearth Inn or cross the bridge.")
+	_show_toast(tr("TOAST_WELCOME_NEW"))
 
 
 func _load_world_scene(scene_id: String) -> void:
@@ -194,9 +258,7 @@ func _on_scene_change_requested(scene_id: String, spawn_pos: Vector2) -> void:
 	if _in_battle or _transitioning:
 		return
 	var normalized: String = "inn" if scene_id == "inn" else "town"
-	var toast_msg: String = (
-		"Entered Mossbrook Hearth Inn." if normalized == "inn" else "Stepped back into Mossbrook Hamlet."
-	)
+	var toast_msg: String = tr("TOAST_ENTERED_INN") if normalized == "inn" else tr("TOAST_RETURNED_TOWN")
 	_transition_to_world_with_spawn(normalized, spawn_pos, toast_msg)
 
 
@@ -209,11 +271,11 @@ func _on_battle_requested(encounter: EncounterData) -> void:
 func _on_battle_finished(victory: bool, retreated: bool) -> void:
 	if _transitioning:
 		return
-	var msg: String = "Rested at the inn hearth. Ready to try again!"
+	var msg: String = tr("TOAST_BATTLE_DEFEAT")
 	if victory:
-		msg = "Victory! Ironhorn Sentinel & Thorn Imps defeated — progress auto-saved!"
+		msg = tr("TOAST_BATTLE_VICTORY")
 	elif retreated:
-		msg = "Retreated safely to Mossbrook Hamlet."
+		msg = tr("TOAST_BATTLE_RETREAT")
 	var target_id: String = _get_current_world_scene_id()
 	_transition_to_world_after_battle(target_id, msg, victory)
 
@@ -306,7 +368,7 @@ func _quick_save() -> void:
 	if save_mgr != null and save_mgr.has_method("save_game"):
 		var ok: bool = bool(save_mgr.call("save_game"))
 		_play_ui_sfx()
-		_show_toast("Game Saved!" if ok else "Save failed.")
+		_show_toast(tr("TOAST_SAVED") if ok else tr("TOAST_SAVE_FAILED"))
 
 
 func _save_exists() -> bool:

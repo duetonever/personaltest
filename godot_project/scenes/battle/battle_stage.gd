@@ -79,11 +79,14 @@ func _ready() -> void:
 		return
 
 	_bind_combatant_sprites(heroes_roster, enemies_roster)
+	var start_mps: Array[int] = GameState.get_party_mp_list()
 	var init_events: Array[BattleEvent] = _engine.setup_party(
 		heroes_roster, enemies_roster, tonic,
-		GameState.get_party_hp_list(), GameState.get_party_mp_list(),
+		GameState.get_party_hp_list(), start_mps,
 		GameState.tonic_count, int(Time.get_ticks_msec()) % 100000
 	)
+	_engine.apply_party_bonuses(GameState.get_bonus_attack(), GameState.get_bonus_max_mp(), start_mps)
+	EventBus.locale_changed.connect(_on_locale_changed)
 	if AudioManager != null:
 		AudioManager.play_bgm("battle")
 	_refresh_ui()
@@ -93,6 +96,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_exiting = true
+	if EventBus.locale_changed.is_connected(_on_locale_changed):
+		EventBus.locale_changed.disconnect(_on_locale_changed)
 	for tw in _active_tweens:
 		if is_instance_valid(tw):
 			tw.kill()
@@ -144,14 +149,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-			var click_pos: Vector2 = get_global_mouse_position()
-			for idx in range(mini(_engine.enemies.size(), ENEMY_HOMES.size())):
-				if _engine.enemies[idx].is_alive() and click_pos.distance_to(ENEMY_HOMES[idx] + Vector2(0.0, -28.0)) <= 32.0:
-					_engine.select_target_enemy(idx)
-					_play_sfx("ui")
-					_refresh_ui()
-					get_viewport().set_input_as_handled()
-					return
+			if _try_tap_select_enemy(get_global_mouse_position()):
+				get_viewport().set_input_as_handled()
+				return
+	elif event is InputEventScreenTouch:
+		var st := event as InputEventScreenTouch
+		if st.pressed:
+			GameState.mark_touch_input()
+			var world_pos: Vector2 = get_canvas_transform().affine_inverse() * st.position
+			if _try_tap_select_enemy(world_pos):
+				get_viewport().set_input_as_handled()
+				return
 
 
 func spawn_combat_popup(
@@ -237,13 +245,17 @@ func _bind_combatant_sprites(heroes_roster: Array[UnitData], enemies_roster: Arr
 
 func _wire_buttons() -> void:
 	for i in range(_skill_buttons.size()):
+		_skill_buttons[i].custom_minimum_size.y = 22.0
 		_skill_buttons[i].pressed.connect(_on_skill_pressed.bind(i))
+	for cmd_btn in [_btn_target, _btn_boost, _btn_tonic, _btn_retreat]:
+		cmd_btn.custom_minimum_size.y = 22.0
 	_btn_target.pressed.connect(_on_target_pressed)
 	_btn_boost.pressed.connect(_on_boost_pressed)
 	_btn_tonic.pressed.connect(_on_tonic_pressed)
 	_btn_retreat.pressed.connect(_on_retreat_pressed)
 	for j in range(3):
 		var row: HBoxContainer = _enemy_roster.get_node("EnemyRow%d" % j) as HBoxContainer
+		row.custom_minimum_size.y = 18.0
 		row.gui_input.connect(_on_enemy_row_input.bind(j))
 
 
@@ -388,17 +400,20 @@ func _play_events(events: Array[BattleEvent]) -> void:
 				_log_label.text = ev.label
 				_play_sfx("break")
 				_spawn_vfx(false, ev.target_index, ev.color)
-				spawn_combat_popup(false, "BREAK!!", ev.color, 16, ev.target_index)
+				spawn_combat_popup(false, tr("BATTLE_POPUP_BREAK"), ev.color, 16, ev.target_index)
 				await _animate_break_flash()
 			BattleEvent.Type.ENEMY_STUNNED, BattleEvent.Type.ENEMY_RECOVERED:
 				_log_label.text = ev.label
-				var tag: String = "STUNNED!" if ev.type == BattleEvent.Type.ENEMY_STUNNED else "SHIELDS UP!"
+				var tag: String = (
+					tr("BATTLE_POPUP_STUNNED") if ev.type == BattleEvent.Type.ENEMY_STUNNED
+					else tr("BATTLE_POPUP_SHIELDS")
+				)
 				spawn_combat_popup(false, tag, ev.color, 11, ev.target_index)
 				await get_tree().create_timer(0.28).timeout
 			BattleEvent.Type.BOSS_ENRAGED:
 				_log_label.text = ev.label
 				_spawn_vfx(false, ev.target_index, ev.color)
-				spawn_combat_popup(false, "PHASE 2!", ev.color, 13, ev.target_index)
+				spawn_combat_popup(false, tr("BATTLE_POPUP_PHASE2"), ev.color, 13, ev.target_index)
 				await get_tree().create_timer(0.28).timeout
 			BattleEvent.Type.BOSS_TELEGRAPH, BattleEvent.Type.BATTLE_WON, BattleEvent.Type.BATTLE_LOST:
 				_log_label.text = ev.label
@@ -528,6 +543,30 @@ func _get_combatant_shadow(is_player: bool, slot_idx: int) -> Sprite2D:
 	return arr[slot_idx] if (slot_idx >= 0 and slot_idx < arr.size()) else null
 
 
+func _try_tap_select_enemy(tap_pos: Vector2) -> bool:
+	for idx in range(mini(_engine.enemies.size(), ENEMY_HOMES.size())):
+		if _engine.enemies[idx].is_alive() and tap_pos.distance_to(ENEMY_HOMES[idx] + Vector2(0.0, -28.0)) <= 38.0:
+			_engine.select_target_enemy(idx)
+			_play_sfx("ui")
+			_pulse_target_highlight(idx)
+			_refresh_ui()
+			return true
+	return false
+
+
+func _pulse_target_highlight(idx: int) -> void:
+	var spr: Sprite2D = _get_combatant_sprite(false, idx)
+	if spr == null or not is_inside_tree():
+		return
+	var tw: Tween = _track_tween(create_tween())
+	spr.modulate = Color(1.25, 1.15, 0.72, 1.0)
+	tw.tween_property(spr, "modulate", Color.WHITE, 0.22)
+
+
+func _on_locale_changed(_locale: String) -> void:
+	_refresh_ui()
+
+
 func _refresh_ui() -> void:
 	if _engine.heroes.is_empty() or _engine.enemies.is_empty():
 		return
@@ -535,7 +574,7 @@ func _refresh_ui() -> void:
 	var parts: PackedStringArray = []
 	for item in preview:
 		parts.append(BattleVfxHelper.short_unit_name(str(item["name"])) + ("*" if bool(item["broken"]) else ""))
-	_turn_order_label.text = "Next: " + " > ".join(parts)
+	_turn_order_label.text = tr("BATTLE_NEXT") + " > ".join(parts)
 	BattleVfxHelper.refresh_enemy_roster(
 		_engine, _enemy_roster, _enemy_sprites, _enemy_shadows, _target_reticle, _telegraph_banner, _telegraph_label
 	)
@@ -544,44 +583,7 @@ func _refresh_ui() -> void:
 
 
 func _refresh_commands() -> void:
-	var active_h: BattleCombatant = _engine.get_active_hero()
-	var can_act: bool = (not _busy) and _engine.phase == BattleEngine.Phase.PLAYER_TURN and active_h != null
-	if can_act:
-		_turn_status_label.text = "> %s'S TURN" % active_h.display_name.to_upper()
-		_turn_status_label.add_theme_color_override("font_color", Color(0.91, 0.776, 0.471, 1.0))
-	elif _engine.phase == BattleEngine.Phase.VICTORY:
-		_turn_status_label.text = "* VICTORY! +%dG" % (_encounter.gold_reward if _encounter != null else 80)
-		_turn_status_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.36, 1.0))
-	elif _engine.phase == BattleEngine.Phase.DEFEAT:
-		_turn_status_label.text = "X DEFEATED"
-		_turn_status_label.add_theme_color_override("font_color", Color(0.95, 0.42, 0.4, 1.0))
-	else:
-		_turn_status_label.text = "... RESOLVING"
-		_turn_status_label.add_theme_color_override("font_color", Color(0.84, 0.74, 0.62, 0.92))
-
-	for i in range(_skill_buttons.size()):
-		var btn: Button = _skill_buttons[i]
-		if active_h != null and i < active_h.data.skills.size():
-			var sk: SkillData = active_h.data.skills[i]
-			btn.visible = true
-			btn.text = BattleVfxHelper.short_skill_label(sk)
-			btn.tooltip_text = sk.description
-			btn.disabled = not (can_act and _engine.can_use_skill(sk))
-		else:
-			btn.visible = false
-
-	_btn_target.disabled = not (can_act and _engine.enemies.size() > 1)
-	_btn_tonic.disabled = not (can_act and _engine.can_use_tonic())
-	_btn_tonic.text = "Tonic x%d" % _engine.tonic_count
-	_btn_retreat.disabled = not (can_act and _encounter != null and _encounter.can_retreat)
-	_btn_boost.disabled = not (can_act and _engine.can_boost())
-	_btn_boost.set_pressed_no_signal(_engine.boost_armed)
-	_btn_boost.text = "BOOST ON!" if _engine.boost_armed else "Boost [B]"
-	if _engine.boost_armed:
-		_btn_boost.add_theme_color_override("font_color", Color(1.0, 0.94, 0.52, 1.0))
-		_btn_boost.add_theme_stylebox_override("normal", _boost_armed_style)
-		_btn_boost.add_theme_stylebox_override("focus", _boost_armed_style)
-	else:
-		_btn_boost.remove_theme_color_override("font_color")
-		_btn_boost.remove_theme_stylebox_override("normal")
-		_btn_boost.remove_theme_stylebox_override("focus")
+	BattleVfxHelper.refresh_command_bar(
+		_engine, _encounter, _busy, _turn_status_label, _skill_buttons,
+		[_btn_target, _btn_boost, _btn_tonic, _btn_retreat], _boost_armed_style
+	)

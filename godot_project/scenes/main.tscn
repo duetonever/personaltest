@@ -33,20 +33,20 @@ visible = false
 offset_left = 40.0
 offset_top = 42.0
 offset_right = 600.0
-offset_bottom = 62.0
+offset_bottom = 64.0
 theme = ExtResource("4")
 theme_override_colors/font_color = Color(1, 0.94, 0.72, 1)
 theme_override_colors/font_outline_color = Color(0.169, 0.114, 0.125, 1)
 theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
 
 [node name="HelpPanel" type="PanelContainer" parent="GlobalUI"]
 visible = false
-offset_left = 136.0
-offset_top = 72.0
-offset_right = 504.0
-offset_bottom = 282.0
+offset_left = 112.0
+offset_top = 56.0
+offset_right = 528.0
+offset_bottom = 304.0
 theme = ExtResource("4")
 
 [node name="Margin" type="MarginContainer" parent="GlobalUI/HelpPanel"]
@@ -56,19 +56,20 @@ theme_override_constants/margin_top = 10
 theme_override_constants/margin_right = 12
 theme_override_constants/margin_bottom = 10
 
-[node name="HelpLabel" type="Label" parent="GlobalUI/HelpPanel/Margin"]
+[node name="VBox" type="VBoxContainer" parent="GlobalUI/HelpPanel/Margin"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 10
-text = "MOSSBROOK HAMLET — CONTROLS & SHORTCUTS
+theme_override_constants/separation = 8
 
-WASD / Arrows / Click : 8-Dir Isometric Walk
-Shift                 : Sprint
-E / Enter / Space     : Talk / Portal / Rest & Save
-F5                    : Quick Save Progress
-L                     : Cycle 2.5D Layer Inspector
-1 / 2                 : Return to World / 2vN Boss Battle
-3 / 4                 : Full Party Heal / Toggle Atmosphere
-M / H                 : Mute Audio / Toggle This Help"
+[node name="HelpLabel" type="Label" parent="GlobalUI/HelpPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "MOSSBROOK HAMLET — CONTROLS & SHORTCUTS"
+
+[node name="HelpLangButton" type="Button" parent="GlobalUI/HelpPanel/Margin/VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 22)
+theme_override_font_sizes/font_size = 12
+text = "Language: EN / 中文"
 
 [node name="StartOverlay" type="ColorRect" parent="GlobalUI"]
 anchors_preset = 15
@@ -104,24 +105,32 @@ theme_override_constants/separation = 8
 [node name="TitleLabel" type="Label" parent="GlobalUI/StartOverlay/CenterBox/TitleCard/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.88, 0.58, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 18
 text = "MOSSBROOK HAMLET"
 horizontal_alignment = 1
 
 [node name="SubLabel" type="Label" parent="GlobalUI/StartOverlay/CenterBox/TitleCard/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.84, 0.9, 0.88, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 12
 text = "Aria & Kael — 2.5D Isometric RPG Slice"
 horizontal_alignment = 1
 
 [node name="ContinueButton" type="Button" parent="GlobalUI/StartOverlay/CenterBox/TitleCard/Margin/VBox"]
 visible = false
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+custom_minimum_size = Vector2(0, 24)
+theme_override_font_sizes/font_size = 12
 text = "Continue"
 
 [node name="NewGameButton" type="Button" parent="GlobalUI/StartOverlay/CenterBox/TitleCard/Margin/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+custom_minimum_size = Vector2(0, 24)
+theme_override_font_sizes/font_size = 12
 text = "New Game"
+
+[node name="LangButton" type="Button" parent="GlobalUI/StartOverlay/CenterBox/TitleCard/Margin/VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 22)
+theme_override_font_sizes/font_size = 12
+text = "Language: EN / 中文"

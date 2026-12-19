@@ -66,8 +66,14 @@ func _ready() -> void:
 		_prompt_label.visible = false
 		_prompt_label.z_as_relative = false
 		_prompt_label.z_index = 360
+	EventBus.locale_changed.connect(_on_locale_changed)
 	_refresh_visuals()
 	_sync_depth()
+
+
+func _exit_tree() -> void:
+	if EventBus.locale_changed.is_connected(_on_locale_changed):
+		EventBus.locale_changed.disconnect(_on_locale_changed)
 
 
 func bind_layers(layers: SceneLayers25D, depth_tex: Texture2D) -> void:
@@ -84,6 +90,14 @@ func set_prompt_visible(show_prompt: bool) -> void:
 		_prompt_label.visible = show_prompt
 
 
+func get_localized_name(claimed: bool = false) -> String:
+	return tr("PROMPT_MAPLE_CACHE_OPENED") if claimed else tr("PROMPT_MAPLE_CACHE")
+
+
+func get_touch_action_label() -> String:
+	return tr("HUD_ACTION_OPEN")
+
+
 func trigger_interact() -> void:
 	if not is_claimed(pickup_id):
 		mark_claimed(pickup_id)
@@ -94,7 +108,7 @@ func trigger_interact() -> void:
 				GameState.tonic_count += tonic_reward
 				EventBus.party_status_changed.emit()
 		EventBus.toast_requested.emit(
-			"Discovered %s! +%d Maple Tonic" % [display_name, tonic_reward]
+			tr("TOAST_CACHE_FOUND") % [get_localized_name(false), tonic_reward]
 		)
 		var audio_mgr: Node = get_node_or_null("/root/AudioManager")
 		if audio_mgr != null and audio_mgr.has_method("play_sfx"):
@@ -109,13 +123,16 @@ func trigger_interact() -> void:
 		EventBus.dialogue_requested.emit(dialogue_path, dialogue_title_claimed)
 
 
+func _on_locale_changed(_locale: String) -> void:
+	_refresh_visuals()
+
+
 func _refresh_visuals() -> void:
 	var claimed: bool = is_claimed(pickup_id)
 	if _sprite != null:
 		_sprite.texture = _open_tex if claimed else _closed_tex
 	if _prompt_label != null:
-		var label_name: String = claimed_display_name if claimed else display_name
-		_prompt_label.text = "[E] %s" % label_name
+		_prompt_label.text = "[E] %s" % get_localized_name(claimed)
 	if _glint_particles != null:
 		_glint_particles.emitting = not claimed
 

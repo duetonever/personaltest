@@ -16,6 +16,7 @@ var _lantern_sprites: Array[Sprite2D] = []
 
 @onready var _layers: SceneLayers25D = $SceneLayers25D as SceneLayers25D
 @onready var _player: Player25D = $Actors/Player as Player25D
+@onready var _kael_follower: Follower25D = get_node_or_null("Actors/KaelFollower") as Follower25D
 @onready var _elder: NpcActor25D = $Actors/ElderRowan as NpcActor25D
 @onready var _boss_npc: NpcActor25D = $Actors/IronhornSentinel as NpcActor25D
 @onready var _maple_cache: WorldPickup25D = $Actors/MapleCache as WorldPickup25D
@@ -23,6 +24,7 @@ var _lantern_sprites: Array[Sprite2D] = []
 @onready var _lantern_root: Node2D = $AmbientVFX/LanternGlows as Node2D
 @onready var _maple_leaves: CPUParticles2D = $AmbientVFX/MapleLeaves as CPUParticles2D
 @onready var _atmosphere: ColorRect = $AtmosphereLayer/TiltShiftRect as ColorRect
+@onready var _hud: PartyHudUI = get_node_or_null("TownHUD") as PartyHudUI
 
 
 func _ready() -> void:
@@ -38,6 +40,10 @@ func _ready() -> void:
 	if _inn_portal != null:
 		portals.append(_inn_portal)
 	_player.bind_world(_layers, npcs, depth_tex, pickups, portals)
+	if _kael_follower != null:
+		_kael_follower.bind_leader(_player, _layers, depth_tex)
+	if _hud != null:
+		_hud.bind_player(_player)
 	_setup_lantern_glows()
 	_setup_maple_leaves()
 	_atmosphere.visible = GameState.atmosphere_enabled

@@ -16,6 +16,8 @@ var hp: int = 100
 var mp: int = 30
 var bp: int = 1
 var shields: int = 0
+var bonus_attack: int = 0
+var bonus_max_mp: int = 0
 
 var guarding: bool = false
 var broken: bool = false
@@ -31,18 +33,30 @@ static func create(
 	p_slot_index: int,
 	p_name: String,
 	start_hp: int,
-	start_mp: int
+	start_mp: int,
+	p_bonus_atk: int = 0,
+	p_bonus_max_mp: int = 0
 ) -> BattleCombatant:
 	var c := BattleCombatant.new()
 	c.data = unit
 	c.is_player = p_is_player
 	c.slot_index = p_slot_index
 	c.display_name = p_name
+	c.bonus_attack = maxi(p_bonus_atk, 0)
+	c.bonus_max_mp = maxi(p_bonus_max_mp, 0)
 	c.hp = clampi(start_hp, 1, unit.max_hp)
-	c.mp = clampi(start_mp, 0, unit.max_mp)
+	c.mp = clampi(start_mp, 0, c.get_max_mp())
 	c.bp = 1 if p_is_player else 0
 	c.shields = maxi(unit.max_shields, 0)
 	return c
+
+
+func get_max_mp() -> int:
+	return (data.max_mp if data != null else 0) + bonus_max_mp
+
+
+func get_effective_attack() -> int:
+	return (data.attack if data != null else 0) + bonus_attack
 
 
 func is_alive() -> bool:
@@ -95,7 +109,7 @@ static func compute_damage(
 
 static func apply_guard(hero: BattleCombatant, skill: SkillData, events: Array[BattleEvent]) -> void:
 	hero.guarding = true
-	var gained_mp: int = mini(skill.flat_bonus, hero.data.max_mp - hero.mp)
+	var gained_mp: int = mini(skill.flat_bonus, hero.get_max_mp() - hero.mp)
 	hero.mp += gained_mp
 	events.append(BattleEvent.create(
 		BattleEvent.Type.GUARD_RAISED, true, true, "%s raises %s!" % [hero.display_name, skill.display_name],
@@ -153,7 +167,7 @@ static func apply_attack(
 			))
 
 	var dmg: int = compute_damage(
-		rng, hero.data.attack, target.data.defense, skill, target.guarding, target.broken, boosted, false
+		rng, hero.get_effective_attack(), target.data.defense, skill, target.guarding, target.broken, boosted, false
 	)
 	target.hp = maxi(target.hp - dmg, 0)
 	var dmg_lbl: String = "-%d!" % dmg if (target.broken or boosted) else "-%d" % dmg

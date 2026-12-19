@@ -1,6 +1,6 @@
 [gd_resource type="Theme" load_steps=11 format=3]
 
-[ext_resource type="FontFile" path="res://assets/fonts/PixelifySans-Regular.ttf" id="1_pixel_font"]
+[ext_resource type="FontFile" path="res://assets/fonts/fusion-pixel-12px-proportional-zh_hans.ttf" id="1_pixel_font"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.118, 0.086, 0.125, 0.92)
@@ -143,7 +143,7 @@ anti_aliasing = false
 
 [resource]
 default_font = ExtResource("1_pixel_font")
-default_font_size = 11
+default_font_size = 12
 Button/colors/font_color = Color(0.957, 0.922, 0.839, 1)
 Button/colors/font_disabled_color = Color(0.62, 0.57, 0.58, 0.78)
 Button/colors/font_focus_color = Color(1, 0.945, 0.76, 1)

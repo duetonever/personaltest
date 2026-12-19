@@ -14,6 +14,7 @@ This repository maintains strict license hygiene so commercial upgrades remain c
 - Pixel Barista style starters & 2-bone IK mannequins (when used) — CC0-1.0 (Public Domain).
 
 ## Fonts (SIL Open Font License 1.1)
+- **Fusion Pixel Font 12px Proportional (zh_hans)** (`godot_project/assets/fonts/fusion-pixel-12px-proportional-zh_hans.ttf`) — Created by TakWolf (`https://github.com/TakWolf/fusion-pixel-font`), native 12px grid-aligned pan-CJK + Latin pixel font distributed under the SIL Open Font License, Version 1.1 (`godot_project/assets/fonts/FUSION_PIXEL_OFL.txt`).
 - **Pixelify Sans** (`godot_project/assets/fonts/PixelifySans-Regular.ttf`) — Copyright 2021 The Pixelify Sans Project Authors (`https://github.com/eifetx/Pixelify-Sans`), distributed via Google Fonts under the SIL Open Font License, Version 1.1 (`godot_project/assets/fonts/OFL.txt`).
 
 ## Audio Assets (CC0-1.0 / Self-Generated Procedural Chiptune & SFX)

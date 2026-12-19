@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scenes/world/inn.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/world/scene_layers_25d.gd" id="2"]
@@ -13,12 +13,21 @@
 [ext_resource type="Script" path="res://addons/phantom_camera/scripts/phantom_camera_host/phantom_camera_host.gd" id="11"]
 [ext_resource type="Script" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd" id="12"]
 [ext_resource type="PackedScene" path="res://scenes/ui/party_hud.tscn" id="13"]
+[ext_resource type="Script" path="res://scenes/entities/follower_25d.gd" id="14"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hero_kael_idle.png" id="15"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_player"]
 shader = ExtResource("6")
 shader_parameter/scene_size = Vector2(640, 360)
 shader_parameter/actor_depth = 260.0
 shader_parameter/is_player = true
+shader_parameter/depth_v2 = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_kael"]
+shader = ExtResource("6")
+shader_parameter/scene_size = Vector2(640, 360)
+shader_parameter/actor_depth = 266.0
+shader_parameter/is_player = false
 shader_parameter/depth_v2 = true
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_keeper"]
@@ -71,6 +80,18 @@ walk_sheet = ExtResource("5")
 [node name="Sprite2D" type="Sprite2D" parent="Actors/Player"]
 material = SubResource("ShaderMaterial_player")
 texture = ExtResource("4")
+offset = Vector2(0, -25)
+region_enabled = true
+region_rect = Rect2(0, 64, 64, 64)
+
+[node name="KaelFollower" type="Node2D" parent="Actors"]
+position = Vector2(180, 266)
+script = ExtResource("14")
+idle_sheet = ExtResource("15")
+
+[node name="Sprite2D" type="Sprite2D" parent="Actors/KaelFollower"]
+material = SubResource("ShaderMaterial_kael")
+texture = ExtResource("15")
 offset = Vector2(0, -25)
 region_enabled = true
 region_rect = Rect2(0, 64, 64, 64)
@@ -195,4 +216,4 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="InnHUD" parent="." instance=ExtResource("13")]
-hint_text = "[F5] Save | [H] Help | [L] Layers"
+hint_key = "HUD_HINT_INN"

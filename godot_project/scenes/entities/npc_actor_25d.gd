@@ -1,11 +1,16 @@
 class_name NpcActor25D
 extends Node2D
 
-## 2.5D Isometric NPC / Boss Trigger actor with Pixel Barista V2.0 Depth Occlusion
-## and grounded pixel contact shadow.
+## 2.5D Isometric NPC / Boss Trigger actor with Pixel Barista V2.0 Depth Occlusion,
+## bilingual prompt localization, and grounded pixel contact shadow.
 
 const BRIDGE_VISUAL_ELEV_SCALE: float = 0.25
 const DEPTH_OCCLUDE_SHADER: Shader = preload("res://shaders/actor_depth_occlude.gdshader")
+const NPC_NAME_KEYS: Dictionary = {
+	"elder_rowan": "CHAR_ELDER_ROWAN",
+	"innkeeper_rowan": "CHAR_INNKEEPER_ROWAN",
+	"ironhorn_sentinel": "CHAR_IRONHORN",
+}
 
 @export var npc_id: String = ""
 @export var display_name: String = "Villager"
@@ -29,9 +34,15 @@ var _shadow: Sprite2D
 func _ready() -> void:
 	_sprite.region_enabled = true
 	_prompt_label.visible = false
-	_prompt_label.text = "[E] %s" % display_name
+	_refresh_prompt_text()
+	EventBus.locale_changed.connect(_on_locale_changed)
 	_setup_contact_shadow()
 	_update_frame()
+
+
+func _exit_tree() -> void:
+	if EventBus.locale_changed.is_connected(_on_locale_changed):
+		EventBus.locale_changed.disconnect(_on_locale_changed)
 
 
 func bind_layers(layers: SceneLayers25D, depth_tex: Texture2D) -> void:
@@ -50,6 +61,16 @@ func set_prompt_visible(show_prompt: bool) -> void:
 	_prompt_label.visible = show_prompt
 
 
+func get_localized_name() -> String:
+	if NPC_NAME_KEYS.has(npc_id):
+		return tr(str(NPC_NAME_KEYS[npc_id]))
+	return display_name
+
+
+func get_touch_action_label() -> String:
+	return "%s: %s" % [tr("HUD_ACTION_TALK"), get_localized_name()]
+
+
 func face_towards(target_pos: Vector2) -> void:
 	var diff: Vector2 = target_pos - position
 	if diff.length_squared() < 0.01:
@@ -60,6 +81,15 @@ func face_towards(target_pos: Vector2) -> void:
 
 func trigger_interact() -> void:
 	EventBus.dialogue_requested.emit(dialogue_path, dialogue_title)
+
+
+func _on_locale_changed(_locale: String) -> void:
+	_refresh_prompt_text()
+
+
+func _refresh_prompt_text() -> void:
+	if _prompt_label != null:
+		_prompt_label.text = "[E] %s" % get_localized_name()
 
 
 func _process(delta: float) -> void:
