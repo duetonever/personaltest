@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EncounterData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://core/data/encounter_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/units/boss_cascade_warden.tres" id="2"]
+[ext_resource type="Script" path="res://core/data/unit_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/units/enemy_thorn_imp.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = "cascade_warden_trial"
+title = "Trial of Morning Cascade"
+backdrop_path = "res://assets/world/glade/battle_cascade.png"
+enemy = ExtResource("2")
+enemies = Array[ExtResource("3")]([ExtResource("4"), ExtResource("2")])
+gold_reward = 120
+can_retreat = true
+victory_flag = "cascade_boss_defeated"

@@ -53,6 +53,8 @@ func set_prompt_visible(show_prompt: bool) -> void:
 func get_localized_name() -> String:
 	if target_scene_id == "inn":
 		return tr("PROMPT_ENTER_INN")
+	if target_scene_id == "glade":
+		return tr("PROMPT_ENTER_GLADE")
 	if target_scene_id == "town":
 		return tr("PROMPT_EXIT_INN")
 	if dialogue_title == "inn_bed_rest":
@@ -61,7 +63,7 @@ func get_localized_name() -> String:
 
 
 func get_touch_action_label() -> String:
-	if target_scene_id == "inn":
+	if target_scene_id == "inn" or target_scene_id == "glade":
 		return tr("HUD_ACTION_ENTER")
 	if target_scene_id == "town":
 		return tr("HUD_ACTION_EXIT")

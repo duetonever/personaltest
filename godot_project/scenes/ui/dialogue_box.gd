@@ -9,6 +9,8 @@ const SPEAKER_KEYS: Dictionary = {
 	"Elder Rowan": "CHAR_ELDER_ROWAN",
 	"Innkeeper Rowan": "CHAR_INNKEEPER_ROWAN",
 	"Ironhorn Sentinel": "CHAR_IRONHORN",
+	"Cascade Warden": "CHAR_CASCADE_WARDEN",
+	"Thorn Imp Patrol": "CHAR_GLADE_PATROL",
 	"Narrator": "CHAR_NARRATOR",
 	"Ranger's Note": "CHAR_RANGER_NOTE",
 	"Aria": "CHAR_ARIA",

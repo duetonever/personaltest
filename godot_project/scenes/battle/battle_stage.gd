@@ -355,8 +355,9 @@ func _run_player_sequence(events: Array[BattleEvent]) -> void:
 		if _exiting or not is_inside_tree():
 			return
 		var reward: int = _encounter.gold_reward if _encounter != null else 80
+		var v_flag: String = _encounter.victory_flag if _encounter != null else "boss_defeated"
 		GameState.apply_party_battle_result(
-			_engine.get_party_hp_dict(), _engine.get_party_mp_dict(), _engine.tonic_count, true, reward
+			_engine.get_party_hp_dict(), _engine.get_party_mp_dict(), _engine.tonic_count, true, reward, v_flag
 		)
 		EventBus.battle_finished.emit(true, false)
 	elif _engine.phase == BattleEngine.Phase.DEFEAT:

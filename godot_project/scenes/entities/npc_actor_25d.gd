@@ -10,6 +10,8 @@ const NPC_NAME_KEYS: Dictionary = {
 	"elder_rowan": "CHAR_ELDER_ROWAN",
 	"innkeeper_rowan": "CHAR_INNKEEPER_ROWAN",
 	"ironhorn_sentinel": "CHAR_IRONHORN",
+	"glade_patrol_imp": "CHAR_GLADE_PATROL",
+	"cascade_warden": "CHAR_CASCADE_WARDEN",
 }
 
 @export var npc_id: String = ""

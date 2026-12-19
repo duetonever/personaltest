@@ -21,6 +21,7 @@ var _lantern_sprites: Array[Sprite2D] = []
 @onready var _boss_npc: NpcActor25D = $Actors/IronhornSentinel as NpcActor25D
 @onready var _maple_cache: WorldPickup25D = $Actors/MapleCache as WorldPickup25D
 @onready var _inn_portal: WorldPortal25D = $Actors/InnDoorPortal as WorldPortal25D
+@onready var _glade_portal: WorldPortal25D = get_node_or_null("Actors/GladeTrailPortal") as WorldPortal25D
 @onready var _lantern_root: Node2D = $AmbientVFX/LanternGlows as Node2D
 @onready var _maple_leaves: CPUParticles2D = $AmbientVFX/MapleLeaves as CPUParticles2D
 @onready var _atmosphere: ColorRect = $AtmosphereLayer/TiltShiftRect as ColorRect
@@ -39,6 +40,8 @@ func _ready() -> void:
 	var portals: Array[WorldPortal25D] = []
 	if _inn_portal != null:
 		portals.append(_inn_portal)
+	if _glade_portal != null:
+		portals.append(_glade_portal)
 	_player.bind_world(_layers, npcs, depth_tex, pickups, portals)
 	if _kael_follower != null:
 		_kael_follower.bind_leader(_player, _layers, depth_tex)

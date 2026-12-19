@@ -95,3 +95,32 @@ Ranger's Note: "Left a spare tonic beneath the overhanging maple. Remember: Kael
 Narrator: The hidden cedar cache beneath the maple boughs is empty, save for the ranger's weathered note. [ID:DLG_CACHE_EMPTY_1]
 Ranger's Note: "Frost Lance, Glacial Nova, and Azure Tempest shatter the Sentinel's ward. Trigger BREAK for 1.5x damage!" [ID:DLG_CACHE_EMPTY_2]
 => END
+
+~ glade_patrol_imp
+Thorn Imp Patrol: Skree! Two shiny trespassers on the waterfall trail! Hand over those Maple Tonics! [ID:DLG_GLADE_PATROL_1]
+- Clear the trail — engage the patrol! [ID:DLG_GLADE_PATROL_OPT_FIGHT]
+	do GameState.start_boss_battle("glade_patrol")
+	=> END
+- Back off for now [ID:DLG_GLADE_PATROL_OPT_LEAVE]
+	Thorn Imp Patrol: Heh! Run back to Mossbrook then! [ID:DLG_GLADE_PATROL_LEAVE]
+	=> END
+
+~ cascade_warden
+if GameState.cascade_boss_defeated:
+	Cascade Warden: The Morning Cascade sings in harmony with your blade and frost, Aria and Kael. Care to test your might beneath the falls once more? [ID:DLG_CASCADE_POST_1]
+	- Spar with the Cascade Warden again [ID:DLG_CASCADE_OPT_REMATCH]
+		do GameState.start_boss_battle("cascade_warden")
+		=> END
+	- Rest by the waterfall shrine [ID:DLG_CASCADE_OPT_REST]
+		do GameState.heal_party()
+		Cascade Warden: May the shrine mist mend your strength. [ID:DLG_CASCADE_REST_DONE]
+		=> END
+else:
+	Cascade Warden: Travelers from Mossbrook — you stand before the Morning Cascade Shrine. My 4-Shield tide guard yields only to Blade and Arcane strikes! [ID:DLG_CASCADE_PRE_1]
+	- Accept the Trial of Morning Cascade! [ID:DLG_CASCADE_OPT_FIGHT]
+		Cascade Warden: Then brace yourselves for Tidal Surge! [ID:DLG_CASCADE_FIGHT_LINE]
+		do GameState.start_boss_battle("cascade_warden")
+		=> END
+	- Step back and prepare first [ID:DLG_CASCADE_OPT_PREP]
+		Cascade Warden: Return when Aria's steel and Kael's frost are ready for the torrent. [ID:DLG_CASCADE_PREP_LINE]
+		=> END

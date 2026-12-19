@@ -163,3 +163,22 @@ DLG_CACHE_FOUND_1,Beneath the crimson maple canopy, you uncover a moss-wrapped c
 DLG_CACHE_FOUND_2,"Left a spare tonic beneath the overhanging maple. Remember: Kael's Glacial Nova hits every foe with Frost — shatter the Thorn Imps and Ironhorn Sentinel together for BREAK!","“在垂荫红枫下留了一瓶备用药剂。切记：凯尔的极寒霜星能以寒霜横扫全体敌人——同时击碎小鬼与铁角守卫的护盾触发破防！”"
 DLG_CACHE_EMPTY_1,The hidden cedar cache beneath the maple boughs is empty, save for the ranger's weathered note.,红枫枝桠下的雪松秘匣已经空了，只剩下游侠那张风化的便条。
 DLG_CACHE_EMPTY_2,"Frost Lance, Glacial Nova, and Azure Tempest shatter the Sentinel's ward. Trigger BREAK for 1.5x damage!","“冰枪、极寒霜星与苍蓝斩皆可击碎守卫护盾。触发破防可造成 1.5 倍伤害！”"
+PROMPT_ENTER_GLADE,Morning Cascade Glade,前往晨瀑林地
+TOAST_ENTERED_GLADE,Entered Morning Cascade Glade,已进入晨瀑林地
+CHAR_GLADE_PATROL,Thorn Imp Patrol,荆棘巡逻小鬼
+CHAR_CASCADE_WARDEN,Cascade Warden,晨瀑守望者
+CHAR_CASCADE_WARDEN_SHORT,Warden,守望者
+SKILL_TIDAL_SURGE,Tidal Surge,怒涛奔涌
+DLG_GLADE_PATROL_1,Skree! Two shiny trespassers on the waterfall trail! Hand over those Maple Tonics!,嘶嘎！瀑布小径上来了两个亮闪闪的闯入者！把枫糖药剂交出来！
+DLG_GLADE_PATROL_OPT_FIGHT,Clear the trail — engage the patrol!,清理小径——迎战巡逻小鬼！
+DLG_GLADE_PATROL_OPT_LEAVE,Back off for now,暂且退后
+DLG_GLADE_PATROL_LEAVE,Heh! Run back to Mossbrook then!,嘿！那就乖乖逃回苔溪村吧！
+DLG_CASCADE_POST_1,The Morning Cascade sings in harmony with your blade and frost, Aria and Kael. Care to test your might beneath the falls once more?,艾莉亚与凯尔，晨瀑正与你们的剑刃和寒霜共鸣。可愿在飞瀑之下再度切磋？
+DLG_CASCADE_OPT_REMATCH,Spar with the Cascade Warden again,再次挑战晨瀑守望者
+DLG_CASCADE_OPT_REST,Rest by the waterfall shrine,在瀑布神龛旁休整
+DLG_CASCADE_REST_DONE,May the shrine mist mend your strength.,愿神龛水雾抚平你们的疲惫。
+DLG_CASCADE_PRE_1,Travelers from Mossbrook — you stand before the Morning Cascade Shrine. My 4-Shield tide guard yields only to Blade and Arcane strikes!,来自苔溪村的旅人——此处乃晨瀑神龛。我的 4 层怒涛护盾唯独畏惧剑刃与奥术斩击！
+DLG_CASCADE_OPT_FIGHT,Accept the Trial of Morning Cascade!,接受晨瀑试炼！
+DLG_CASCADE_FIGHT_LINE,Then brace yourselves for Tidal Surge!,那就接下这记「怒涛奔涌」吧！
+DLG_CASCADE_OPT_PREP,Step back and prepare first,退后整备后再战
+DLG_CASCADE_PREP_LINE,Return when Aria's steel and Kael's frost are ready for the torrent.,待艾莉亚的利剑与凯尔的寒霜做好迎接激流的准备时再来吧。

@@ -1,0 +1,72 @@
+{
+  "scene_id": "morning_cascade_glade",
+  "scene_size": [
+    640,
+    360
+  ],
+  "ortho_px_per_m": 32.0,
+  "player_spawn": [
+    92,
+    236
+  ],
+  "town_portal": [
+    64,
+    236
+  ],
+  "roaming_imp_pos": [
+    196,
+    232
+  ],
+  "roaming_imp_waypoints": [
+    [
+      162,
+      224
+    ],
+    [
+      218,
+      246
+    ]
+  ],
+  "boss_pos": [
+    506,
+    218
+  ],
+  "shrine_pos": [
+    506,
+    184
+  ],
+  "props": [
+    {
+      "id": "WestLantern",
+      "preset": "stone_lantern",
+      "pos": [
+        132,
+        198
+      ]
+    },
+    {
+      "id": "BridgeLantern",
+      "preset": "stone_lantern",
+      "pos": [
+        408,
+        206
+      ]
+    },
+    {
+      "id": "WaterfallShrine",
+      "preset": "waterfall_shrine",
+      "pos": [
+        506,
+        182
+      ]
+    },
+    {
+      "id": "CrystalCairn",
+      "preset": "crystal_cairn",
+      "pos": [
+        448,
+        268
+      ]
+    }
+  ]
+}

@@ -1,0 +1,290 @@
+[gd_scene load_steps=29 format=3]
+
+[ext_resource type="Script" path="res://scenes/world/glade.gd" id="1"]
+[ext_resource type="Script" path="res://scenes/world/scene_layers_25d.gd" id="2"]
+[ext_resource type="Shader" path="res://shaders/pixel_water_25d.gdshader" id="3"]
+[ext_resource type="Texture2D" path="res://assets/world/glade/clean_plate.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/world/glade/walk_sdf.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/world/glade/depth_v2.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/world/glade/water_sdf.png" id="7"]
+[ext_resource type="Script" path="res://scenes/entities/player_25d.gd" id="8"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hero_aria_idle.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hero_aria_walk.png" id="10"]
+[ext_resource type="Shader" path="res://shaders/actor_depth_occlude.gdshader" id="11"]
+[ext_resource type="Script" path="res://scenes/entities/npc_actor_25d.gd" id="12"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemy_thorn_imp_idle.png" id="13"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boss_ironhorn_idle.png" id="14"]
+[ext_resource type="Shader" path="res://shaders/tilt_shift_atmosphere.gdshader" id="15"]
+[ext_resource type="Script" path="res://addons/phantom_camera/scripts/phantom_camera_host/phantom_camera_host.gd" id="16"]
+[ext_resource type="Script" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd" id="17"]
+[ext_resource type="Script" path="res://scenes/entities/world_portal_25d.gd" id="18"]
+[ext_resource type="PackedScene" path="res://scenes/ui/party_hud.tscn" id="19"]
+[ext_resource type="Script" path="res://scenes/entities/follower_25d.gd" id="20"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hero_kael_idle.png" id="21"]
+[ext_resource type="Script" path="res://scenes/world/prop_25d.gd" id="22"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_water"]
+shader = ExtResource("3")
+shader_parameter/water_map = ExtResource("7")
+shader_parameter/scene_size = Vector2(640, 360)
+shader_parameter/calm_fps = 7.0
+shader_parameter/fast_fps = 10.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_player"]
+shader = ExtResource("11")
+shader_parameter/depth_map = ExtResource("6")
+shader_parameter/scene_size = Vector2(640, 360)
+shader_parameter/actor_depth = 236.0
+shader_parameter/is_player = true
+shader_parameter/depth_v2 = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_kael"]
+shader = ExtResource("11")
+shader_parameter/depth_map = ExtResource("6")
+shader_parameter/scene_size = Vector2(640, 360)
+shader_parameter/actor_depth = 240.0
+shader_parameter/is_player = false
+shader_parameter/depth_v2 = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_patrol"]
+shader = ExtResource("11")
+shader_parameter/depth_map = ExtResource("6")
+shader_parameter/scene_size = Vector2(640, 360)
+shader_parameter/actor_depth = 232.0
+shader_parameter/is_player = false
+shader_parameter/depth_v2 = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_boss"]
+shader = ExtResource("11")
+shader_parameter/depth_map = ExtResource("6")
+shader_parameter/scene_size = Vector2(640, 360)
+shader_parameter/actor_depth = 218.0
+shader_parameter/is_player = false
+shader_parameter/depth_v2 = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_atmo"]
+shader = ExtResource("15")
+shader_parameter/vignette_strength = 0.18
+shader_parameter/band_strength = 0.10
+
+[node name="Glade" type="Node2D"]
+script = ExtResource("1")
+
+[node name="CleanPlate" type="Sprite2D" parent="."]
+material = SubResource("ShaderMaterial_water")
+texture = ExtResource("4")
+centered = false
+
+[node name="SceneLayers25D" type="Node2D" parent="."]
+script = ExtResource("2")
+walk_texture = ExtResource("5")
+depth_texture = ExtResource("6")
+water_texture = ExtResource("7")
+scene_meta_path = "res://assets/world/glade/scene_meta.json"
+
+[node name="DebugOverlay" type="Sprite2D" parent="SceneLayers25D"]
+visible = false
+z_index = 400
+centered = false
+
+[node name="DebugHUD" type="CanvasLayer" parent="SceneLayers25D"]
+layer = 6
+
+[node name="InfoLabel" type="Label" parent="SceneLayers25D/DebugHUD"]
+offset_left = 8.0
+offset_top = 338.0
+offset_right = 632.0
+offset_bottom = 356.0
+theme_override_colors/font_outline_color = Color(0.11, 0.08, 0.12, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="WestLantern" type="Node2D" parent="Props"]
+position = Vector2(132, 198)
+script = ExtResource("22")
+prop_id = "west_lantern"
+prop_preset = "stone_lantern"
+enable_glow = true
+glow_color = Color(1, 0.86, 0.44, 0.48)
+glow_radius = 42
+
+[node name="BridgeLantern" type="Node2D" parent="Props"]
+position = Vector2(408, 206)
+script = ExtResource("22")
+prop_id = "bridge_lantern"
+prop_preset = "stone_lantern"
+enable_glow = true
+glow_color = Color(1, 0.86, 0.44, 0.48)
+glow_radius = 42
+
+[node name="WaterfallShrine" type="Node2D" parent="Props"]
+position = Vector2(506, 182)
+script = ExtResource("22")
+prop_id = "waterfall_shrine"
+prop_preset = "waterfall_shrine"
+shadow_scale = Vector2(1.4, 1.1)
+enable_glow = true
+glow_color = Color(0.48, 0.94, 1, 0.55)
+glow_radius = 64
+
+[node name="CrystalCairn" type="Node2D" parent="Props"]
+position = Vector2(448, 268)
+script = ExtResource("22")
+prop_id = "crystal_cairn"
+prop_preset = "crystal_cairn"
+enable_glow = true
+glow_color = Color(0.48, 0.94, 1, 0.42)
+glow_radius = 38
+
+[node name="Actors" type="Node2D" parent="."]
+
+[node name="Player" type="Node2D" parent="Actors"]
+position = Vector2(92, 236)
+script = ExtResource("8")
+idle_sheet = ExtResource("9")
+walk_sheet = ExtResource("10")
+
+[node name="Sprite2D" type="Sprite2D" parent="Actors/Player"]
+material = SubResource("ShaderMaterial_player")
+texture = ExtResource("9")
+offset = Vector2(0, -25)
+region_enabled = true
+region_rect = Rect2(0, 128, 64, 64)
+
+[node name="KaelFollower" type="Node2D" parent="Actors"]
+position = Vector2(76, 240)
+script = ExtResource("20")
+idle_sheet = ExtResource("21")
+
+[node name="Sprite2D" type="Sprite2D" parent="Actors/KaelFollower"]
+material = SubResource("ShaderMaterial_kael")
+texture = ExtResource("21")
+offset = Vector2(0, -25)
+region_enabled = true
+region_rect = Rect2(0, 128, 64, 64)
+
+[node name="GladePatrolImp" type="Node2D" parent="Actors"]
+position = Vector2(196, 232)
+script = ExtResource("12")
+npc_id = "glade_patrol_imp"
+display_name = "Thorn Imp Patrol"
+dialogue_title = "glade_patrol_imp"
+facing_dir = 6
+interact_radius = 34.0
+idle_sheet = ExtResource("13")
+
+[node name="Sprite2D" type="Sprite2D" parent="Actors/GladePatrolImp"]
+material = SubResource("ShaderMaterial_patrol")
+texture = ExtResource("13")
+offset = Vector2(0, -25)
+region_enabled = true
+region_rect = Rect2(0, 384, 64, 64)
+
+[node name="PromptLabel" type="Label" parent="Actors/GladePatrolImp"]
+offset_left = -56.0
+offset_top = -64.0
+offset_right = 56.0
+offset_bottom = -46.0
+theme_override_colors/font_color = Color(1, 0.78, 0.56, 1)
+theme_override_colors/font_outline_color = Color(0.12, 0.09, 0.14, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 10
+text = "[E] Thorn Imp Patrol"
+horizontal_alignment = 1
+
+[node name="CascadeWarden" type="Node2D" parent="Actors"]
+position = Vector2(506, 218)
+script = ExtResource("12")
+npc_id = "cascade_warden"
+display_name = "Cascade Warden"
+dialogue_title = "cascade_warden"
+facing_dir = 6
+interact_radius = 40.0
+idle_sheet = ExtResource("14")
+shadow_scale = Vector2(1.22, 1.1)
+
+[node name="Sprite2D" type="Sprite2D" parent="Actors/CascadeWarden"]
+modulate = Color(0.74, 0.96, 1, 1)
+material = SubResource("ShaderMaterial_boss")
+texture = ExtResource("14")
+offset = Vector2(0, -25)
+region_enabled = true
+region_rect = Rect2(0, 384, 64, 64)
+
+[node name="PromptLabel" type="Label" parent="Actors/CascadeWarden"]
+offset_left = -60.0
+offset_top = -70.0
+offset_right = 60.0
+offset_bottom = -52.0
+theme_override_colors/font_color = Color(0.64, 0.96, 1, 1)
+theme_override_colors/font_outline_color = Color(0.12, 0.09, 0.14, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 10
+text = "[E] Cascade Warden"
+horizontal_alignment = 1
+
+[node name="TownTrailPortal" type="Node2D" parent="Actors"]
+position = Vector2(64, 236)
+script = ExtResource("18")
+display_name = "Return to Mossbrook"
+target_scene_id = "town"
+target_spawn_pos = Vector2(528, 200)
+interact_radius = 32.0
+beacon_color = Color(0.54, 0.94, 0.98, 0.56)
+
+[node name="PromptLabel" type="Label" parent="Actors/TownTrailPortal"]
+offset_left = -68.0
+offset_top = -46.0
+offset_right = 68.0
+offset_bottom = -28.0
+theme_override_colors/font_color = Color(0.76, 0.98, 1, 1)
+theme_override_colors/font_outline_color = Color(0.169, 0.114, 0.125, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 10
+text = "[E] Return to Mossbrook"
+horizontal_alignment = 1
+
+[node name="AmbientVFX" type="Node2D" parent="."]
+
+[node name="CascadeMist" type="CPUParticles2D" parent="AmbientVFX"]
+z_index = 266
+position = Vector2(316, 174)
+amount = 24
+lifetime = 2.6
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(320, 180)
+limit_left = 0
+limit_top = 0
+limit_right = 640
+limit_bottom = 360
+
+[node name="PhantomCameraHost" type="Node" parent="Camera2D"]
+script = ExtResource("16")
+
+[node name="PhantomCamera2D" type="Node2D" parent="." node_paths=PackedStringArray("follow_target")]
+position = Vector2(320, 180)
+script = ExtResource("17")
+follow_mode = 2
+follow_target = NodePath("../Actors/Player")
+follow_damping = true
+limit_left = 0
+limit_top = 0
+limit_right = 640
+limit_bottom = 360
+
+[node name="AtmosphereLayer" type="CanvasLayer" parent="."]
+layer = 4
+
+[node name="TiltShiftRect" type="ColorRect" parent="AtmosphereLayer"]
+material = SubResource("ShaderMaterial_atmo")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="GladeHUD" parent="." instance=ExtResource("19")]

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/skill_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "tidal_surge"
+display_name = "Tidal Surge"
+description = "Crashing cascade torrent that drenches the shrine dais."
+kind = 0
+element = 3
+mp_cost = 6
+power_multiplier = 1.5
+flat_bonus = 7
+shield_damage = 1
+vfx_color = Color(0.32, 0.82, 0.96, 1)

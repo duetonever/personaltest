@@ -22,6 +22,8 @@ func save_game(override_path: String = "") -> bool:
 		"tonic_count": GameState.tonic_count,
 		"gold": GameState.gold,
 		"boss_defeated": GameState.boss_defeated,
+		"glade_patrol_cleared": GameState.glade_patrol_cleared,
+		"cascade_boss_defeated": GameState.cascade_boss_defeated,
 		"opened_pickups": GameState.opened_pickups.duplicate(),
 		"owned_accessories": GameState.owned_accessories.duplicate(),
 		"locale": GameState.current_locale,
@@ -79,6 +81,8 @@ func load_game(override_path: String = "") -> bool:
 	GameState.tonic_count = maxi(int(data.get("tonic_count", 3)), 0)
 	GameState.gold = maxi(int(data.get("gold", 50)), 0)
 	GameState.boss_defeated = bool(data.get("boss_defeated", false))
+	GameState.glade_patrol_cleared = bool(data.get("glade_patrol_cleared", false))
+	GameState.cascade_boss_defeated = bool(data.get("cascade_boss_defeated", false))
 
 	GameState.opened_pickups.clear()
 	var saved_pickups: Variant = data.get("opened_pickups", [])
@@ -94,7 +98,7 @@ func load_game(override_path: String = "") -> bool:
 		GameState.set_locale(saved_locale, true)
 
 	var scene_id: String = str(data.get("current_scene_id", "town"))
-	GameState.current_scene_id = scene_id if scene_id in ["town", "inn"] else "town"
+	GameState.current_scene_id = scene_id if scene_id in ["town", "inn", "glade"] else "town"
 
 	var pos_data: Variant = data.get("player_town_pos", {})
 	if pos_data is Dictionary:

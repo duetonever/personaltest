@@ -7,6 +7,7 @@ extends Node
 
 const TOWN_SCENE: PackedScene = preload("res://scenes/world/town.tscn")
 const INN_SCENE: PackedScene = preload("res://scenes/world/inn.tscn")
+const GLADE_SCENE: PackedScene = preload("res://scenes/world/glade.tscn")
 const BATTLE_SCENE: PackedScene = preload("res://scenes/battle/battle_stage.tscn")
 const FADE_OUT_SEC: float = 0.18
 const FADE_IN_SEC: float = 0.22
@@ -238,9 +239,13 @@ func _on_new_game_pressed() -> void:
 func _load_world_scene(scene_id: String) -> void:
 	_clear_active_scene()
 	_in_battle = false
-	var normalized: String = "inn" if scene_id == "inn" else "town"
+	var normalized: String = _normalize_scene_id(scene_id)
 	GameState.set("current_scene_id", normalized)
-	var packed: PackedScene = INN_SCENE if normalized == "inn" else TOWN_SCENE
+	var packed: PackedScene = TOWN_SCENE
+	if normalized == "inn":
+		packed = INN_SCENE
+	elif normalized == "glade":
+		packed = GLADE_SCENE
 	_active_scene = packed.instantiate()
 	_scene_root.add_child(_active_scene)
 
@@ -257,8 +262,12 @@ func _load_battle(encounter: EncounterData) -> void:
 func _on_scene_change_requested(scene_id: String, spawn_pos: Vector2) -> void:
 	if _in_battle or _transitioning:
 		return
-	var normalized: String = "inn" if scene_id == "inn" else "town"
-	var toast_msg: String = tr("TOAST_ENTERED_INN") if normalized == "inn" else tr("TOAST_RETURNED_TOWN")
+	var normalized: String = _normalize_scene_id(scene_id)
+	var toast_msg: String = tr("TOAST_RETURNED_TOWN")
+	if normalized == "inn":
+		toast_msg = tr("TOAST_ENTERED_INN")
+	elif normalized == "glade":
+		toast_msg = tr("TOAST_ENTERED_GLADE")
 	_transition_to_world_with_spawn(normalized, spawn_pos, toast_msg)
 
 
@@ -319,7 +328,12 @@ func _transition_to_world_with_spawn(scene_id: String, spawn_pos: Vector2, toast
 	await _run_fade_transition(func() -> void:
 		if spawn_pos != Vector2.ZERO:
 			GameState.player_town_pos = spawn_pos
-		GameState.player_town_dir = 1 if scene_id == "inn" else 4
+		var next_dir: int = 4
+		if scene_id == "inn":
+			next_dir = 1
+		elif scene_id == "glade":
+			next_dir = 2
+		GameState.player_town_dir = next_dir
 		_load_world_scene(scene_id)
 	)
 	if not toast_message.is_empty():
@@ -378,10 +392,16 @@ func _save_exists() -> bool:
 	return false
 
 
+func _normalize_scene_id(scene_id: String) -> String:
+	if scene_id == "inn" or scene_id == "glade":
+		return scene_id
+	return "town"
+
+
 func _get_current_world_scene_id() -> String:
 	var val: Variant = GameState.get("current_scene_id")
-	if val is String and val == "inn":
-		return "inn"
+	if val is String:
+		return _normalize_scene_id(val)
 	return "town"
 
 

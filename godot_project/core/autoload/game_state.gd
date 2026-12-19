@@ -8,6 +8,8 @@ const HERO_ARIA_PATH := "res://data/units/hero_aria.tres"
 const HERO_KAEL_PATH := "res://data/units/hero_kael.tres"
 const HERO_DATA_PATH := HERO_ARIA_PATH
 const BOSS_ENCOUNTER_PATH := "res://data/encounters/ironhorn_duel.tres"
+const GLADE_PATROL_ENCOUNTER_PATH := "res://data/encounters/glade_imp_patrol.tres"
+const CASCADE_BOSS_ENCOUNTER_PATH := "res://data/encounters/cascade_warden_trial.tres"
 const TONIC_DATA_PATH := "res://data/items/healing_tonic.tres"
 const DEFAULT_TOWN_POS := Vector2(210.0, 212.0)
 
@@ -24,6 +26,8 @@ var party_mp: Dictionary = {}
 var tonic_count: int = 3
 var gold: int = 50
 var boss_defeated: bool = false
+var glade_patrol_cleared: bool = false
+var cascade_boss_defeated: bool = false
 var opened_pickups: Array[String] = []
 var owned_accessories: Array[String] = []
 var current_scene_id: String = "town"
@@ -71,6 +75,8 @@ func _load_defaults() -> void:
 	tonic_count = 3
 	gold = 50
 	boss_defeated = false
+	glade_patrol_cleared = false
+	cascade_boss_defeated = false
 	opened_pickups.clear()
 	current_scene_id = "town"
 	player_town_pos = DEFAULT_TOWN_POS
@@ -268,11 +274,17 @@ func reset_new_game() -> void:
 	EventBus.party_status_changed.emit()
 
 
-func start_boss_battle() -> void:
-	if boss_encounter == null:
-		boss_encounter = load(BOSS_ENCOUNTER_PATH) as EncounterData
-	if boss_encounter != null:
-		EventBus.battle_requested.emit(boss_encounter)
+func start_boss_battle(encounter_id: String = "boss") -> void:
+	var path: String = BOSS_ENCOUNTER_PATH
+	if encounter_id == "glade_patrol":
+		path = GLADE_PATROL_ENCOUNTER_PATH
+	elif encounter_id == "cascade_warden":
+		path = CASCADE_BOSS_ENCOUNTER_PATH
+	var enc: EncounterData = load(path) as EncounterData
+	if encounter_id == "boss":
+		boss_encounter = enc
+	if enc != null:
+		EventBus.battle_requested.emit(enc)
 
 
 func apply_battle_result(remaining_hp: int, remaining_mp: int, remaining_tonics: int, victory: bool) -> void:
@@ -289,7 +301,8 @@ func apply_party_battle_result(
 	mp_map: Dictionary,
 	remaining_tonics: int,
 	victory: bool,
-	gold_reward: int = 0
+	gold_reward: int = 0,
+	victory_flag: String = "boss_defeated"
 ) -> void:
 	for unit in party_blueprints:
 		var max_m: int = get_effective_max_mp(unit)
@@ -299,7 +312,13 @@ func apply_party_battle_result(
 		party_mp[unit.id] = clampi(rem_mp, 0, max_m)
 	tonic_count = maxi(remaining_tonics, 0)
 	if victory:
-		boss_defeated = true
+		match victory_flag:
+			"cascade_boss_defeated":
+				cascade_boss_defeated = true
+			"glade_patrol_cleared":
+				glade_patrol_cleared = true
+			_:
+				boss_defeated = true
 		if gold_reward > 0:
 			gold += gold_reward
 	EventBus.party_status_changed.emit()

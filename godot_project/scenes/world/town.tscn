@@ -238,6 +238,28 @@ theme_override_font_sizes/font_size = 10
 text = "[E] Enter Hearth Inn"
 horizontal_alignment = 1
 
+[node name="GladeTrailPortal" type="Node2D" parent="Actors"]
+position = Vector2(548, 198)
+script = ExtResource("19")
+display_name = "Morning Cascade Glade"
+target_scene_id = "glade"
+target_spawn_pos = Vector2(92, 236)
+interact_radius = 34.0
+beacon_color = Color(0.54, 0.94, 0.98, 0.56)
+
+[node name="PromptLabel" type="Label" parent="Actors/GladeTrailPortal"]
+offset_left = -74.0
+offset_top = -46.0
+offset_right = 74.0
+offset_bottom = -28.0
+theme_override_colors/font_color = Color(0.68, 0.98, 1, 1)
+theme_override_colors/font_outline_color = Color(0.169, 0.114, 0.125, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 10
+text = "[E] Morning Cascade Glade"
+horizontal_alignment = 1
+
+
 [node name="AmbientVFX" type="Node2D" parent="."]
 
 [node name="LanternGlows" type="Node2D" parent="AmbientVFX"]

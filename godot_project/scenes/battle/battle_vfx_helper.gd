@@ -11,6 +11,7 @@ const SKILL_KEY_MAP: Dictionary = {
 	"glacial_nova": "SKILL_GLACIAL_NOVA",
 	"frost_barrier": "SKILL_FROST_BARRIER",
 	"iron_cleave": "SKILL_IRON_CLEAVE",
+	"tidal_surge": "SKILL_TIDAL_SURGE",
 }
 
 const SKILL_DESC_KEY_MAP: Dictionary = {
@@ -38,6 +39,8 @@ static func skill_description(skill: SkillData) -> String:
 static func localize_skill_name(raw_name: String) -> String:
 	if raw_name == "Ironhorn Cleave":
 		return TranslationServer.translate("SKILL_IRON_CLEAVE")
+	if raw_name == "Tidal Surge":
+		return TranslationServer.translate("SKILL_TIDAL_SURGE")
 	return raw_name
 
 
@@ -88,6 +91,8 @@ static func short_unit_name(full_name: String) -> String:
 		return TranslationServer.translate("CHAR_KAEL")
 	if full_name.begins_with("Ironhorn"):
 		return TranslationServer.translate("CHAR_IRONHORN_SHORT")
+	if full_name.begins_with("Cascade"):
+		return TranslationServer.translate("CHAR_CASCADE_WARDEN_SHORT")
 	if full_name.begins_with("Thorn Imp"):
 		var suffix: String = full_name.substr("Thorn Imp".length())
 		return TranslationServer.translate("CHAR_THORN_IMP_SHORT") + suffix
