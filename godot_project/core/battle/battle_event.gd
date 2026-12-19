@@ -26,6 +26,8 @@ enum Type {
 var type: Type = Type.TURN_STARTED
 var actor_is_player: bool = true
 var target_is_player: bool = false
+var actor_index: int = 0
+var target_index: int = 0
 var label: String = ""
 var amount: int = 0
 var color: Color = Color.WHITE
@@ -37,7 +39,9 @@ static func create(
 	p_target_is_player: bool,
 	p_label: String,
 	p_amount: int = 0,
-	p_color: Color = Color.WHITE
+	p_color: Color = Color.WHITE,
+	p_actor_index: int = 0,
+	p_target_index: int = 0
 ) -> BattleEvent:
 	var ev := BattleEvent.new()
 	ev.type = p_type
@@ -46,4 +50,6 @@ static func create(
 	ev.label = p_label
 	ev.amount = p_amount
 	ev.color = p_color
+	ev.actor_index = p_actor_index
+	ev.target_index = p_target_index
 	return ev

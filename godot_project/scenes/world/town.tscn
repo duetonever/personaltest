@@ -18,7 +18,8 @@
 [ext_resource type="Script" path="res://addons/phantom_camera/scripts/phantom_camera_host/phantom_camera_host.gd" id="16"]
 [ext_resource type="Script" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd" id="17"]
 [ext_resource type="Script" path="res://scenes/entities/world_pickup_25d.gd" id="18"]
-[ext_resource type="Theme" path="res://assets/ui/storybook_theme.tres" id="19"]
+[ext_resource type="Script" path="res://scenes/entities/world_portal_25d.gd" id="19"]
+[ext_resource type="PackedScene" path="res://scenes/ui/party_hud.tscn" id="20"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_water"]
 shader = ExtResource("3")
@@ -63,22 +64,6 @@ shader_parameter/depth_v2 = true
 shader = ExtResource("15")
 shader_parameter/vignette_strength = 0.22
 shader_parameter/band_strength = 0.12
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_fill"]
-bg_color = Color(0.247, 0.725, 0.478, 1)
-corner_radius_top_left = 1
-corner_radius_top_right = 1
-corner_radius_bottom_right = 1
-corner_radius_bottom_left = 1
-anti_aliasing = false
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mp_fill"]
-bg_color = Color(0.306, 0.643, 0.91, 1)
-corner_radius_top_left = 1
-corner_radius_top_right = 1
-corner_radius_bottom_right = 1
-corner_radius_bottom_left = 1
-anti_aliasing = false
 
 [node name="Town" type="Node2D"]
 script = ExtResource("1")
@@ -211,6 +196,26 @@ theme_override_font_sizes/font_size = 10
 text = "[E] Maple Shrine Cache"
 horizontal_alignment = 1
 
+[node name="InnDoorPortal" type="Node2D" parent="Actors"]
+position = Vector2(206, 158)
+script = ExtResource("19")
+display_name = "Enter Hearth Inn"
+target_scene_id = "inn"
+target_spawn_pos = Vector2(196, 260)
+interact_radius = 32.0
+
+[node name="PromptLabel" type="Label" parent="Actors/InnDoorPortal"]
+offset_left = -64.0
+offset_top = -46.0
+offset_right = 64.0
+offset_bottom = -28.0
+theme_override_colors/font_color = Color(1, 0.91, 0.64, 1)
+theme_override_colors/font_outline_color = Color(0.169, 0.114, 0.125, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 10
+text = "[E] Enter Hearth Inn"
+horizontal_alignment = 1
+
 [node name="AmbientVFX" type="Node2D" parent="."]
 
 [node name="LanternGlows" type="Node2D" parent="AmbientVFX"]
@@ -267,98 +272,4 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="TownHUD" type="CanvasLayer" parent="."]
-layer = 5
-
-[node name="StatusPanel" type="PanelContainer" parent="TownHUD"]
-offset_left = 6.0
-offset_top = 6.0
-offset_right = 152.0
-offset_bottom = 42.0
-theme = ExtResource("19")
-
-[node name="VBox" type="VBoxContainer" parent="TownHUD/StatusPanel"]
-layout_mode = 2
-theme_override_constants/separation = 3
-
-[node name="TopRow" type="HBoxContainer" parent="TownHUD/StatusPanel/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="NameLabel" type="Label" parent="TownHUD/StatusPanel/VBox/TopRow"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.96, 0.85, 0.55, 1)
-theme_override_font_sizes/font_size = 10
-text = "Aria"
-
-[node name="StateLabel" type="Label" parent="TownHUD/StatusPanel/VBox/TopRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.68, 0.95, 0.84, 1)
-theme_override_font_sizes/font_size = 8
-text = ""
-
-[node name="TonicLabel" type="Label" parent="TownHUD/StatusPanel/VBox/TopRow"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.957, 0.922, 0.839, 1)
-theme_override_font_sizes/font_size = 9
-text = "Tonic x3"
-
-[node name="BarsRow" type="HBoxContainer" parent="TownHUD/StatusPanel/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="HPBar" type="ProgressBar" parent="TownHUD/StatusPanel/VBox/BarsRow"]
-custom_minimum_size = Vector2(72, 10)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_styles/fill = SubResource("StyleBoxFlat_hp_fill")
-max_value = 110.0
-value = 110.0
-show_percentage = false
-
-[node name="HPLabel" type="Label" parent="TownHUD/StatusPanel/VBox/BarsRow/HPBar"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_font_sizes/font_size = 8
-text = "HP 110/110"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="MPBar" type="ProgressBar" parent="TownHUD/StatusPanel/VBox/BarsRow"]
-custom_minimum_size = Vector2(56, 10)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_styles/fill = SubResource("StyleBoxFlat_mp_fill")
-max_value = 30.0
-value = 30.0
-show_percentage = false
-
-[node name="MPLabel" type="Label" parent="TownHUD/StatusPanel/VBox/BarsRow/MPBar"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_font_sizes/font_size = 8
-text = "MP 30/30"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="HintLabel" type="Label" parent="TownHUD"]
-offset_left = 434.0
-offset_top = 8.0
-offset_right = 634.0
-offset_bottom = 26.0
-theme = ExtResource("19")
-theme_override_colors/font_color = Color(0.957, 0.922, 0.839, 0.95)
-theme_override_colors/font_outline_color = Color(0.169, 0.114, 0.125, 1)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 10
-text = "[H] Help | [L] Layers | [2] Boss"
-horizontal_alignment = 2
+[node name="TownHUD" parent="." instance=ExtResource("20")]

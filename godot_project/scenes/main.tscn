@@ -34,18 +34,19 @@ offset_left = 40.0
 offset_top = 42.0
 offset_right = 600.0
 offset_bottom = 62.0
+theme = ExtResource("4")
 theme_override_colors/font_color = Color(1, 0.94, 0.72, 1)
-theme_override_colors/font_outline_color = Color(0.09, 0.07, 0.12, 1)
+theme_override_colors/font_outline_color = Color(0.169, 0.114, 0.125, 1)
 theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 10
 horizontal_alignment = 1
 
 [node name="HelpPanel" type="PanelContainer" parent="GlobalUI"]
 visible = false
-offset_left = 152.0
-offset_top = 84.0
-offset_right = 488.0
-offset_bottom = 266.0
+offset_left = 136.0
+offset_top = 72.0
+offset_right = 504.0
+offset_bottom = 282.0
 theme = ExtResource("4")
 
 [node name="Margin" type="MarginContainer" parent="GlobalUI/HelpPanel"]
@@ -57,15 +58,16 @@ theme_override_constants/margin_bottom = 10
 
 [node name="HelpLabel" type="Label" parent="GlobalUI/HelpPanel/Margin"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
-text = "MOSSBROOK HAMLET — CONTROLS & DEBUG KEYS
+theme_override_font_sizes/font_size = 10
+text = "MOSSBROOK HAMLET — CONTROLS & SHORTCUTS
 
 WASD / Arrows / Click : 8-Dir Isometric Walk
 Shift                 : Sprint
-E / Enter / Space     : Talk / Advance Dialogue
-L                     : Cycle 2.5D Layer Inspector (SDF/Depth/Water)
-1 / 2                 : Jump to Town / Boss Battle
-3 / 4                 : Full Heal / Toggle Atmosphere
+E / Enter / Space     : Talk / Portal / Rest & Save
+F5                    : Quick Save Progress
+L                     : Cycle 2.5D Layer Inspector
+1 / 2                 : Return to World / 2vN Boss Battle
+3 / 4                 : Full Party Heal / Toggle Atmosphere
 M / H                 : Mute Audio / Toggle This Help"
 
 [node name="StartOverlay" type="ColorRect" parent="GlobalUI"]
@@ -90,30 +92,36 @@ layout_mode = 2
 
 [node name="Margin" type="MarginContainer" parent="GlobalUI/StartOverlay/CenterBox/TitleCard"]
 layout_mode = 2
-theme_override_constants/margin_left = 20
+theme_override_constants/margin_left = 22
 theme_override_constants/margin_top = 14
-theme_override_constants/margin_right = 20
+theme_override_constants/margin_right = 22
 theme_override_constants/margin_bottom = 14
 
 [node name="VBox" type="VBoxContainer" parent="GlobalUI/StartOverlay/CenterBox/TitleCard/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="TitleLabel" type="Label" parent="GlobalUI/StartOverlay/CenterBox/TitleCard/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.88, 0.58, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 16
 text = "MOSSBROOK HAMLET"
 horizontal_alignment = 1
 
 [node name="SubLabel" type="Label" parent="GlobalUI/StartOverlay/CenterBox/TitleCard/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.84, 0.9, 0.88, 1)
-theme_override_font_sizes/font_size = 11
-text = "Godot 4 + Pixel Barista 2.5D Isometric RPG Slice"
+theme_override_font_sizes/font_size = 10
+text = "Aria & Kael — 2.5D Isometric RPG Slice"
 horizontal_alignment = 1
 
-[node name="StartButton" type="Button" parent="GlobalUI/StartOverlay/CenterBox/TitleCard/Margin/VBox"]
+[node name="ContinueButton" type="Button" parent="GlobalUI/StartOverlay/CenterBox/TitleCard/Margin/VBox"]
+visible = false
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = "Click or Press Any Key to Begin"
+theme_override_font_sizes/font_size = 11
+text = "Continue"
+
+[node name="NewGameButton" type="Button" parent="GlobalUI/StartOverlay/CenterBox/TitleCard/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "New Game"

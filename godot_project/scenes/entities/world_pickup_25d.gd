@@ -26,6 +26,9 @@ var _glint_particles: CPUParticles2D
 
 
 static func is_claimed(id: String) -> bool:
+	if GameState.has_method("is_pickup_opened"):
+		if bool(GameState.call("is_pickup_opened", id)):
+			return true
 	var claimed: Dictionary = _get_claimed_dict()
 	return bool(claimed.get(id, false))
 
@@ -33,6 +36,8 @@ static func is_claimed(id: String) -> bool:
 static func mark_claimed(id: String) -> void:
 	if id.is_empty():
 		return
+	if GameState.has_method("mark_pickup_opened"):
+		GameState.call("mark_pickup_opened", id)
 	var claimed: Dictionary = _get_claimed_dict()
 	claimed[id] = true
 	GameState.set_meta(CLAIMED_META_KEY, claimed)
@@ -40,6 +45,9 @@ static func mark_claimed(id: String) -> void:
 
 static func reset_claimed_state() -> void:
 	GameState.set_meta(CLAIMED_META_KEY, {})
+	var opened_val: Variant = GameState.get("opened_pickups")
+	if opened_val is Array:
+		(opened_val as Array).clear()
 
 
 static func _get_claimed_dict() -> Dictionary:
@@ -88,6 +96,12 @@ func trigger_interact() -> void:
 		EventBus.toast_requested.emit(
 			"Discovered %s! +%d Maple Tonic" % [display_name, tonic_reward]
 		)
+		var audio_mgr: Node = get_node_or_null("/root/AudioManager")
+		if audio_mgr != null and audio_mgr.has_method("play_sfx"):
+			audio_mgr.call("play_sfx", "heal")
+		var save_mgr: Node = get_node_or_null("/root/SaveManager")
+		if save_mgr != null and save_mgr.has_method("save_game"):
+			save_mgr.call("save_game")
 		_refresh_visuals()
 		if not dialogue_title_unclaimed.is_empty():
 			EventBus.dialogue_requested.emit(dialogue_path, dialogue_title_unclaimed)

@@ -1,8 +1,8 @@
 extends Node2D
 
 ## Mossbrook Hamlet 2.5D Exploration Stage wiring Pixel Barista layers,
-## stepped pixel water shader, depth-occluded actors, ambient maple VFX,
-## additive WebGL2-safe lantern glow halos, and Phantom Camera 2D.
+## stepped pixel water shader, depth-occluded actors, Town <-> Inn portal,
+## ambient maple VFX, additive WebGL2-safe lantern glow halos, and Phantom Camera 2D.
 
 const LANTERN_POSITIONS: Array[Vector2] = [
 	Vector2(186.0, 218.0),
@@ -19,15 +19,10 @@ var _lantern_sprites: Array[Sprite2D] = []
 @onready var _elder: NpcActor25D = $Actors/ElderRowan as NpcActor25D
 @onready var _boss_npc: NpcActor25D = $Actors/IronhornSentinel as NpcActor25D
 @onready var _maple_cache: WorldPickup25D = $Actors/MapleCache as WorldPickup25D
+@onready var _inn_portal: WorldPortal25D = $Actors/InnDoorPortal as WorldPortal25D
 @onready var _lantern_root: Node2D = $AmbientVFX/LanternGlows as Node2D
 @onready var _maple_leaves: CPUParticles2D = $AmbientVFX/MapleLeaves as CPUParticles2D
 @onready var _atmosphere: ColorRect = $AtmosphereLayer/TiltShiftRect as ColorRect
-@onready var _state_label: Label = $TownHUD/StatusPanel/VBox/TopRow/StateLabel as Label
-@onready var _tonic_label: Label = $TownHUD/StatusPanel/VBox/TopRow/TonicLabel as Label
-@onready var _hp_bar: ProgressBar = $TownHUD/StatusPanel/VBox/BarsRow/HPBar as ProgressBar
-@onready var _hp_label: Label = $TownHUD/StatusPanel/VBox/BarsRow/HPBar/HPLabel as Label
-@onready var _mp_bar: ProgressBar = $TownHUD/StatusPanel/VBox/BarsRow/MPBar as ProgressBar
-@onready var _mp_label: Label = $TownHUD/StatusPanel/VBox/BarsRow/MPBar/MPLabel as Label
 
 
 func _ready() -> void:
@@ -39,20 +34,19 @@ func _ready() -> void:
 	if _maple_cache != null:
 		_maple_cache.bind_layers(_layers, depth_tex)
 		pickups.append(_maple_cache)
-	_player.bind_world(_layers, npcs, depth_tex, pickups)
+	var portals: Array[WorldPortal25D] = []
+	if _inn_portal != null:
+		portals.append(_inn_portal)
+	_player.bind_world(_layers, npcs, depth_tex, pickups, portals)
 	_setup_lantern_glows()
 	_setup_maple_leaves()
 	_atmosphere.visible = GameState.atmosphere_enabled
 	EventBus.atmosphere_toggled.connect(_on_atmosphere_toggled)
-	EventBus.party_status_changed.connect(_refresh_hud)
-	_refresh_hud()
 
 
 func _exit_tree() -> void:
 	if EventBus.atmosphere_toggled.is_connected(_on_atmosphere_toggled):
 		EventBus.atmosphere_toggled.disconnect(_on_atmosphere_toggled)
-	if EventBus.party_status_changed.is_connected(_refresh_hud):
-		EventBus.party_status_changed.disconnect(_refresh_hud)
 
 
 func _process(delta: float) -> void:
@@ -159,22 +153,3 @@ func _build_maple_leaf_texture() -> ImageTexture:
 
 func _on_atmosphere_toggled(enabled: bool) -> void:
 	_atmosphere.visible = enabled
-
-
-func _refresh_hud() -> void:
-	var max_hp: int = GameState.hero_blueprint.max_hp if GameState.hero_blueprint != null else 110
-	var max_mp: int = GameState.hero_blueprint.max_mp if GameState.hero_blueprint != null else 30
-	if _state_label != null:
-		_state_label.text = "[Cleared]" if GameState.boss_defeated else ""
-	if _tonic_label != null:
-		_tonic_label.text = "Tonic x%d" % GameState.tonic_count
-	if _hp_bar != null:
-		_hp_bar.max_value = float(max_hp)
-		_hp_bar.value = float(clampi(GameState.hero_hp, 0, max_hp))
-	if _hp_label != null:
-		_hp_label.text = "HP %d/%d" % [GameState.hero_hp, max_hp]
-	if _mp_bar != null:
-		_mp_bar.max_value = float(max_mp)
-		_mp_bar.value = float(clampi(GameState.hero_mp, 0, max_mp))
-	if _mp_label != null:
-		_mp_label.text = "MP %d/%d" % [GameState.hero_mp, max_mp]

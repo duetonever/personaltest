@@ -21,6 +21,8 @@ DialogueManager="*res://addons/dialogue_manager/dialogue_manager.gd"
 PhantomCameraManager="*res://addons/phantom_camera/scripts/managers/phantom_camera_manager.gd"
 EventBus="*res://core/autoload/event_bus.gd"
 GameState="*res://core/autoload/game_state.gd"
+SaveManager="*res://core/autoload/save_manager.gd"
+AudioManager="*res://core/autoload/audio_manager.gd"
 
 [display]
 

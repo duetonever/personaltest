@@ -22,6 +22,7 @@ enum Element {
 @export var description: String = ""
 @export var kind: Kind = Kind.PHYSICAL
 @export var element: Element = Element.NONE
+@export var is_aoe: bool = false
 @export var mp_cost: int = 0
 @export var power_multiplier: float = 1.0
 @export var flat_bonus: int = 0

@@ -1,51 +1,79 @@
 ~ elder_rowan
 if GameState.boss_defeated:
-	Elder Rowan: You shattered the Ironhorn Sentinel's ward across the creek! Mossbrook sleeps peacefully tonight.
-	Elder Rowan: Let me brew you warm maple tea anyway — you've earned every drop.
+	Elder Rowan: Aria and Kael shattered the Ironhorn Sentinel and his Thorn Imps across the creek! Mossbrook sleeps peacefully tonight.
+	Elder Rowan: Step inside the Hearth Inn anytime — warm cider and a soft bed await you both.
 	do GameState.heal_party()
 	=> END
 else:
-	Elder Rowan: Welcome to Mossbrook Hamlet, Aria. Notice how the autumn maple canopy parts as you walk beneath it?
-	Elder Rowan: Beyond the stone bridge stands the Ironhorn Sentinel — guarded by 3 Shields weak to Arcane and Frost.
-	- Ask for combat tactics against the Sentinel
-		Elder Rowan: Strike with Frost Lance (-1 Shield) or Azure Tempest (-2 Shields) to shatter all 3 Shields and trigger BREAK!
-		Elder Rowan: A Broken foe loses its next turn and takes 1.5x damage. Spend +1 Boost Point (BP) to amplify power and crack an extra Shield.
-		Elder Rowan: Watch closely below half HP — when the Sentinel telegraphs an enraged Ironhorn Cleave, BREAK it or brace with Aegis Guard!
-		Elder Rowan: Oh, and old rangers used to tuck spare Maple Tonics beneath the overhanging autumn maple boughs nearby.
+	Elder Rowan: Welcome to Mossbrook Hamlet, Aria — and good to see Kael the Frost Arcanist riding beside you!
+	Elder Rowan: Across the stone bridge waits the Ironhorn Sentinel flanked by two Thorn Imps.
+	- Ask for 2vN combat tactics
+		Elder Rowan: The Ironhorn Sentinel carries 3 Shields weak to Arcane and Frost, while each Thorn Imp holds 2 Shields weak to Blade and Frost.
+		Elder Rowan: Have Kael unleash Glacial Nova (AoE Frost) to crack every enemy Shield at once, then trigger BREAK for 1.5x damage and a skipped foe turn!
+		Elder Rowan: Spend +1 Boost Point (BP) to amplify power and shatter an extra Shield — and use Kael's Frost Barrier or Aegis Guard when the Sentinel telegraphs Ironhorn Cleave below 50% HP!
+		Elder Rowan: You can also step through the glowing Hearth Inn doorway to buy Maple Tonics (25G) or rest and save, and check beneath the overhanging autumn maple boughs for a hidden cache.
 		=> END
-	- Rest by the inn hearth (Restore HP/MP & Tonics)
+	- Rest by the plaza lantern (Restore Party HP/MP & Tonics)
 		do GameState.heal_party()
-		Elder Rowan: Your strength is restored. Good luck across the stone bridge!
+		Elder Rowan: Aria and Kael are fully restored. Good luck across the stone bridge!
 		=> END
-	- I'm ready to explore
-		Elder Rowan: Press [L] anytime to inspect our 2.5D Walk SDF, Depth X-Ray, and Water layers.
+	- We're ready to explore
+		Elder Rowan: Press [F5] anytime to Quick Save, or [L] to inspect our 2.5D Walk SDF, Depth X-Ray, and Water layers.
 		=> END
+
+~ innkeeper_shop
+Innkeeper Rowan: Welcome inside Mossbrook Hearth Inn, Aria and Kael! Pull up a stool by the fire.
+- Buy Maple Tonic (25G)
+	if GameState.gold >= 25:
+		do GameState.buy_tonic(25)
+		Innkeeper Rowan: Freshly brewed autumn maple tonic! That'll keep both you and Kael standing strong.
+	else:
+		Innkeeper Rowan: You're a few coins short of 25G. Defeat the Ironhorn Sentinel and his Thorn Imps to earn 80G!
+	=> END
+- Ask about Kael & the eastern sanctuary
+	Innkeeper Rowan: Kael studied Frost Arcana in the northern spires — his Glacial Nova hits all foes at once, cracking both Thorn Imps and Ironhorn Sentinel together.
+	Innkeeper Rowan: When the fight gets fierce, Kael's Frost Barrier mends the party while Aria shatters Shields with Azure Tempest!
+	=> END
+- Step away from the counter
+	Innkeeper Rowan: The feather bed in the right alcove is always ready whenever you want to rest and save.
+	=> END
+
+~ inn_bed_rest
+Narrator: A warm hearth-lit feather bed sits in the timber alcove. Rest with Aria and Kael to restore full HP/MP and save your journey?
+- Rest & Save Progress
+	do GameState.heal_party()
+	do SaveManager.save_game()
+	Narrator: Aria and Kael wake refreshed beside the crackling hearth. Progress saved!
+	=> END
+- Not right now
+	Narrator: The hearth fire crackles softly in the corner.
+	=> END
 
 ~ ironhorn_sentinel
 if GameState.boss_defeated:
-	Ironhorn Sentinel: My halberd bows to your blade, Aria. Few shatter my 3 Shields so cleanly. Shall we spar once more?
+	Ironhorn Sentinel: My halberd bows to Aria and Kael alike. Few shatter my 3 Shields and my Thorn Imps so cleanly. Shall we spar once more?
 	- Accept rematch
 		do GameState.start_boss_battle()
 		=> END
 	- Not right now
-		Ironhorn Sentinel: Return whenever your steel longs for a duel.
+		Ironhorn Sentinel: Return whenever your steel and frost long for a duel.
 		=> END
 else:
-	Ironhorn Sentinel: Halt, traveler! My warded armor holds 3 Shields — none cross the eastern sanctuary without surviving Ironhorn Cleave!
-	- Draw blade and challenge the Sentinel!
-		Ironhorn Sentinel: Bold spirit! Let us see if your Arcane and Frost arts can BREAK my guard!
+	Ironhorn Sentinel: Halt, travelers! My warded armor holds 3 Shields, and two Thorn Imps guard my flanks — none cross without surviving Ironhorn Cleave!
+	- Draw blade & frost staff — challenge the Sentinel!
+		Ironhorn Sentinel: Bold spirits! Show me what Aria's Arcane blade and Kael's Glacial Nova can do!
 		do GameState.start_boss_battle()
 		=> END
 	- Step back and prepare first
-		Ironhorn Sentinel: Wise. Speak with Elder Rowan by the inn to study my weaknesses and replenish your tonics.
+		Ironhorn Sentinel: Wise. Visit the Hearth Inn to stock Maple Tonics or speak with Elder Rowan first.
 		=> END
 
 ~ maple_cache_found
 Narrator: Beneath the crimson maple canopy, you uncover a moss-wrapped cedar cache containing a fresh Maple Tonic and a folded ranger's note.
-Ranger's Note: "Left a spare tonic beneath the overhanging maple. Remember: Frost Lance and Azure Tempest crack the Sentinel's 3 Shields — save Boost (+1 BP) for BREAK or the enraged Cleave!"
+Ranger's Note: "Left a spare tonic beneath the overhanging maple. Remember: Kael's Glacial Nova hits every foe with Frost — shatter the Thorn Imps and Ironhorn Sentinel together for BREAK!"
 => END
 
 ~ maple_cache_empty
 Narrator: The hidden cedar cache beneath the maple boughs is empty, save for the ranger's weathered note.
-Ranger's Note: "Frost Lance (-1 Shield) and Azure Tempest (-2 Shields) shatter the Sentinel's ward. Trigger BREAK for 1.5x damage!"
+Ranger's Note: "Frost Lance, Glacial Nova, and Azure Tempest shatter the Sentinel's ward. Trigger BREAK for 1.5x damage!"
 => END

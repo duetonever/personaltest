@@ -863,15 +863,24 @@ def make_idle_breathing_frame(base_cell: np.ndarray, dy_upper: int) -> np.ndarra
     return out
 
 
-def apply_subtle_glow_pulse(cell_arr: np.ndarray, boost: float) -> np.ndarray:
-    """Subtle 1-step warm highlight shimmer on bright golden/amber pixels (lantern/visor/runes)."""
-    if abs(boost) < 1e-4:
+def apply_subtle_glow_pulse(
+    cell_arr: np.ndarray, boost: float, mode: str = "warm"
+) -> np.ndarray:
+    """Subtle 1-step highlight shimmer on bright golden/amber (warm) or frost-cyan (cool) pixels."""
+    if abs(boost) < 1e-4 or mode == "none":
         return cell_arr
     out = cell_arr.copy()
     fg = out[..., 3] == 255
     r = out[..., 0].astype(np.int16)
     g = out[..., 1].astype(np.int16)
     b = out[..., 2].astype(np.int16)
+    if mode == "cool":
+        cool_glow = fg & (b > 195) & (g > 170) & (r < 185) & (b > r + 35)
+        if np.any(cool_glow):
+            out[cool_glow, 0] = np.clip(r[cool_glow] + int(round(16 * boost)), 0, 255).astype(np.uint8)
+            out[cool_glow, 1] = np.clip(g[cool_glow] + int(round(18 * boost)), 0, 255).astype(np.uint8)
+            out[cool_glow, 2] = np.clip(b[cool_glow] + int(round(14 * boost)), 0, 255).astype(np.uint8)
+        return out
     warm_glow = fg & (r > 210) & (g > 155) & (b < 130)
     if np.any(warm_glow):
         out[warm_glow, 0] = np.clip(r[warm_glow] + int(round(14 * boost)), 0, 255).astype(np.uint8)
@@ -884,6 +893,7 @@ def build_idle_strip_from_pose(
     pose_a: np.ndarray,
     pose_b: np.ndarray | None = None,
     glow_pulse: bool = False,
+    glow_mode: str = "warm",
 ) -> Image.Image:
     """
     Build a crisp 512x64 8-frame idle breathing strip from a canonical grounded pose
@@ -928,7 +938,7 @@ def build_idle_strip_from_pose(
         else:
             fr = make_idle_breathing_frame(pose_a, bob_pattern[i])
         if glow_pulse:
-            fr = apply_subtle_glow_pulse(fr, glow_pattern[i])
+            fr = apply_subtle_glow_pulse(fr, glow_pattern[i], mode=glow_mode)
         fr[..., 3] = np.where(fr[..., 3] >= 128, 255, 0).astype(np.uint8)
         fr[fr[..., 3] == 0, :3] = 0
         strip.paste(Image.fromarray(fr, "RGBA"), (i * CELL, 0))
@@ -941,6 +951,8 @@ def extract_turnaround_2x4_to_sheet(
     target_foot_y: int = TARGET_FOOT_Y,
     ink_rgb: np.ndarray = STORYBOOK_INK,
     glow_pulse: bool = False,
+    glow_mode: str = "warm",
+    max_h: int | None = None,
 ) -> dict[str, Any]:
     """
     Extract our custom 2x4 idle turnaround card:
@@ -971,7 +983,7 @@ def extract_turnaround_2x4_to_sheet(
             y_min, y_max = int(ys.min()), int(ys.max())
             x_min, x_max = int(xs.min()), int(xs.max())
             crop = slot[y_min : y_max + 1, x_min : x_max + 1]
-            crop = _fit_height_below_face(crop, max_h=target_foot_y)
+            crop = _fit_height_below_face(crop, max_h=max_h if max_h else target_foot_y)
             fh, fw = crop.shape[:2]
             cy0 = max(0, int(round(fh * 0.35)))
             cy1 = min(fh, max(cy0 + 4, int(round(fh * 0.70))))
@@ -986,11 +998,11 @@ def extract_turnaround_2x4_to_sheet(
         cells.append(cell_arr)
 
     canonical_strips = {
-        "N": build_idle_strip_from_pose(cells[0], None, glow_pulse=glow_pulse),
-        "NE": build_idle_strip_from_pose(cells[1], None, glow_pulse=glow_pulse),
-        "E": build_idle_strip_from_pose(cells[2], cells[5], glow_pulse=glow_pulse),
-        "SE": build_idle_strip_from_pose(cells[3], cells[6], glow_pulse=glow_pulse),
-        "S": build_idle_strip_from_pose(cells[4], cells[7], glow_pulse=glow_pulse),
+        "N": build_idle_strip_from_pose(cells[0], None, glow_pulse=glow_pulse, glow_mode=glow_mode),
+        "NE": build_idle_strip_from_pose(cells[1], None, glow_pulse=glow_pulse, glow_mode=glow_mode),
+        "E": build_idle_strip_from_pose(cells[2], cells[5], glow_pulse=glow_pulse, glow_mode=glow_mode),
+        "SE": build_idle_strip_from_pose(cells[3], cells[6], glow_pulse=glow_pulse, glow_mode=glow_mode),
+        "S": build_idle_strip_from_pose(cells[4], cells[7], glow_pulse=glow_pulse, glow_mode=glow_mode),
     }
     assemble_pixel_barista_sheet(canonical_strips, output_path)
     return qc_sheet(output_path, expected_foot_y=target_foot_y)
@@ -1041,6 +1053,8 @@ def cmd_assemble_turnaround(args: argparse.Namespace) -> int:
         target_foot_y=args.foot_y,
         ink_rgb=ink_rgb,
         glow_pulse=args.glow_pulse,
+        glow_mode=args.glow_mode,
+        max_h=args.max_h,
     )
     print(json.dumps(report, indent=2, ensure_ascii=False))
     return 0 if report["pass"] else 2
@@ -1055,12 +1069,31 @@ def parse_hex_rgb(hex_str: str) -> np.ndarray:
 
 def cmd_qc(args: argparse.Namespace) -> int:
     sprites_dir = Path(args.sprites_dir)
-    targets = [
+    all_targets = [
         ("Hero Aria (Idle)", sprites_dir / "hero_aria_idle.png"),
         ("Hero Aria (Walk)", sprites_dir / "hero_aria_walk.png"),
         ("Elder Rowan (Idle)", sprites_dir / "npc_rowan_idle.png"),
         ("Ironhorn Sentinel (Idle)", sprites_dir / "boss_ironhorn_idle.png"),
+        ("Hero Kael (Idle)", sprites_dir / "hero_kael_idle.png"),
+        ("Thorn Imp (Idle)", sprites_dir / "enemy_thorn_imp_idle.png"),
     ]
+    if args.only:
+        want = set(args.only)
+        targets = [(lbl, p) for lbl, p in all_targets if p.name in want]
+    else:
+        # Always require core 4 sheets; include Stage B sheets whenever present (or when --require-stage-b)
+        targets = [
+            (lbl, p)
+            for lbl, p in all_targets
+            if p.name in {
+                "hero_aria_idle.png",
+                "hero_aria_walk.png",
+                "npc_rowan_idle.png",
+                "boss_ironhorn_idle.png",
+            }
+            or args.require_stage_b
+            or p.is_file()
+        ]
     reports = []
     all_pass = True
     for _, path in targets:
@@ -1103,8 +1136,10 @@ def main() -> int:
     p_trn.add_argument("--foot-y", type=int, default=TARGET_FOOT_Y)
     p_trn.add_argument("--ink-hex", default="#2b1d20")
     p_trn.add_argument("--glow-pulse", action="store_true")
+    p_trn.add_argument("--glow-mode", default="warm", choices=["warm", "cool", "none"])
+    p_trn.add_argument("--max-h", type=int, default=None)
 
-    p_qc = sub.add_parser("qc", help="Run strict QC on all 4 character sheets + optional zoomed preview")
+    p_qc = sub.add_parser("qc", help="Run strict QC on character sheets + optional zoomed preview")
     p_qc.add_argument(
         "--sprites-dir",
         default=str(REPO_ROOT / "godot_project" / "assets" / "sprites"),
@@ -1112,6 +1147,8 @@ def main() -> int:
     p_qc.add_argument("--foot-y", type=int, default=TARGET_FOOT_Y)
     p_qc.add_argument("--preview-out", default=None)
     p_qc.add_argument("--preview-scale", type=int, default=2)
+    p_qc.add_argument("--require-stage-b", action="store_true")
+    p_qc.add_argument("--only", nargs="*", default=None)
 
     args = ap.parse_args()
     if args.cmd == "assemble":

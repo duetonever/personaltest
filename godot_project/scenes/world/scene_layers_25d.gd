@@ -22,6 +22,12 @@ var _debug_mode: int = 0
 
 
 func _ready() -> void:
+	reload_layers()
+
+
+func reload_layers() -> void:
+	_walk_img = null
+	_walk_is_sdf = false
 	if walk_texture != null:
 		_walk_img = walk_texture.get_image()
 		if _walk_img != null and _walk_img.is_compressed():

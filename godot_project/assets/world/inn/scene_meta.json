@@ -1,0 +1,41 @@
+{
+  "scene_id": "mossbrook_hearth_inn",
+  "scene_size": [
+    640,
+    360
+  ],
+  "ortho_px_per_m": 32.0,
+  "player_spawn": [
+    196,
+    260
+  ],
+  "exit_portal": [
+    176,
+    272
+  ],
+  "innkeeper_pos": [
+    258,
+    170
+  ],
+  "counter_interact_pos": [
+    248,
+    202
+  ],
+  "bed_pos": [
+    476,
+    196
+  ],
+  "hearth_pos": [
+    168,
+    174
+  ],
+  "chandelier_center": [
+    324,
+    194
+  ],
+  "table_center": [
+    406,
+    232
+  ],
+  "nav_polygons": []
+}

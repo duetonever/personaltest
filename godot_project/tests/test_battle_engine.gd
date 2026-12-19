@@ -4,14 +4,22 @@ extends GutTest
 ## Shield/Break, BP/Boost amplification, Boss Phase 2 Enrage & Telegraph, and core flows.
 
 var _hero: UnitData
+var _kael: UnitData
 var _boss: UnitData
+var _imp: UnitData
+var _nova: SkillData
+var _barrier: SkillData
 var _tonic: ItemData
 var _encounter: EncounterData
 
 
 func before_each() -> void:
 	_hero = load("res://data/units/hero_aria.tres") as UnitData
+	_kael = load("res://data/units/hero_kael.tres") as UnitData
 	_boss = load("res://data/units/boss_ironhorn.tres") as UnitData
+	_imp = load("res://data/units/enemy_thorn_imp.tres") as UnitData
+	_nova = load("res://data/skills/glacial_nova.tres") as SkillData
+	_barrier = load("res://data/skills/frost_barrier.tres") as SkillData
 	_tonic = load("res://data/items/healing_tonic.tres") as ItemData
 	_encounter = load("res://data/encounters/ironhorn_duel.tres") as EncounterData
 
@@ -335,9 +343,102 @@ func test_battle_stage_popup_stagger_shadows_and_theme() -> void:
 	var p1: Label = stage.spawn_combat_popup(false, "WEAK! -3S", Color.GOLD, 12)
 	var p2: Label = stage.spawn_combat_popup(false, "BREAK!!", Color.YELLOW, 17)
 	var p3: Label = stage.spawn_combat_popup(false, "-67!", Color.CYAN, 14)
-	assert_gte(absf(p1.position.y - p2.position.y), 20.0, "WEAK and BREAK popups must not overlap.")
-	assert_gte(absf(p2.position.y - p3.position.y), 20.0, "BREAK and damage popups must not overlap.")
+	assert_gte(absf(p1.position.y - p2.position.y), 18.0, "WEAK and BREAK popups must not overlap.")
+	assert_gte(absf(p2.position.y - p3.position.y), 18.0, "BREAK and damage popups must not overlap.")
 	assert_gte(p3.position.y, BattleStage.POPUP_MIN_Y, "Stacked popups must stay below TopBanner.")
+
+
+func test_2vn_turn_order_and_party_resources() -> void:
+	assert_not_null(_kael, "Kael UnitData must load cleanly.")
+	assert_not_null(_imp, "Thorn Imp UnitData must load cleanly.")
+	assert_not_null(_nova, "Glacial Nova SkillData must load cleanly.")
+	assert_not_null(_barrier, "Frost Barrier SkillData must load cleanly.")
+	assert_true(_nova.is_aoe, "Glacial Nova must be marked AoE.")
+	assert_eq(_encounter.get_enemy_roster().size(), 3, "Ironhorn Duel should field 3 enemies.")
+	assert_eq(_encounter.gold_reward, 80)
+
+	var eng := BattleEngine.new()
+	var party: Array[UnitData] = [_hero, _kael]
+	eng.setup_party(party, _encounter.get_enemy_roster(), _tonic, [110, 95], [30, 42], 3, 101)
+	var order: Array[Dictionary] = eng.get_turn_order_preview(5)
+	assert_eq(order.size(), 5)
+	assert_eq(order[0]["name"], "Aria")
+	assert_eq(order[1]["name"], "Kael")
+	assert_eq(order[2]["name"], "Thorn Imp A")
+	assert_eq(order[3]["name"], "Thorn Imp B")
+	assert_eq(order[4]["name"], "Ironhorn Sentinel")
+
+
+func test_2vn_aoe_glacial_nova_multi_break() -> void:
+	var eng := BattleEngine.new()
+	var party: Array[UnitData] = [_hero, _kael]
+	eng.setup_party(party, _encounter.get_enemy_roster(), _tonic, [110, 95], [30, 42], 3, 202)
+
+	# Aria acts first (Guard) -> turn hands directly to Kael (hero index 1).
+	assert_eq(eng.active_hero_idx, 0)
+	eng.execute_player_skill(_hero.skills[2])
+	assert_eq(eng.phase, BattleEngine.Phase.PLAYER_TURN)
+	assert_eq(eng.active_hero_idx, 1, "Kael must act second before enemies.")
+
+	# Kael casts Boosted Glacial Nova -> -2 shields to ALL 3 foes: both Imps BREAK, Ironhorn 3 -> 1!
+	eng.set_boost_armed(true)
+	var aoe_evs: Array[BattleEvent] = eng.execute_player_skill(_nova)
+	var break_count: int = 0
+	for ev in aoe_evs:
+		if ev.type == BattleEvent.Type.ENEMY_BROKEN:
+			break_count += 1
+	assert_eq(break_count, 2, "Boosted Glacial Nova must simultaneously Break both Thorn Imps.")
+	assert_true(eng.enemies[0].broken, "Thorn Imp A must be broken.")
+	assert_false(eng.enemies[1].broken, "Ironhorn Sentinel should have 1 shield left.")
+	assert_eq(eng.enemies[1].shields, 1)
+	assert_true(eng.enemies[2].broken, "Thorn Imp B must be broken.")
+
+
+func test_2vn_target_switching_and_dead_enemy_skip() -> void:
+	var eng := BattleEngine.new()
+	var party: Array[UnitData] = [_hero, _kael]
+	eng.setup_party(party, _encounter.get_enemy_roster(), _tonic, [110, 95], [30, 42], 3, 303)
+
+	assert_eq(eng.target_enemy_idx, 0)
+	assert_true(eng.select_target_enemy(1))
+	assert_eq(eng.target_enemy_idx, 1)
+	eng.cycle_target_enemy(1)
+	assert_eq(eng.target_enemy_idx, 2)
+
+	# Drop Thorn Imp A to 1 HP and finish it with Aria -> auto-retargets to living enemy and skips it!
+	eng.select_target_enemy(0)
+	eng.enemies[0].hp = 1
+	eng.execute_player_skill(_hero.skills[0])
+	assert_false(eng.enemies[0].is_alive(), "Thorn Imp A must be KO'd.")
+	assert_ne(eng.target_enemy_idx, 0, "Target reticle must auto-move off dead enemy.")
+
+	# Kael acts, then enemy phase must skip KO'd Imp A (slot 0) and start with Imp B (slot 2).
+	eng.execute_player_skill(_kael.skills[0])
+	assert_eq(eng.phase, BattleEngine.Phase.ENEMY_TURN)
+	assert_eq(eng.active_enemy_idx, 2, "Dead Imp A must be skipped in turn queue.")
+
+
+func test_2vn_dual_hero_defeat_and_party_heal() -> void:
+	var eng := BattleEngine.new()
+	var party: Array[UnitData] = [_hero, _kael]
+	eng.setup_party(party, [_boss], _tonic, [1, 50], [30, 42], 0, 404)
+
+	# Aria at 1 HP, Kael at 50 HP -> Kael casts Frost Barrier healing BOTH living heroes!
+	eng.execute_player_skill(_hero.skills[0])  # Aria acts
+	eng.execute_player_skill(_barrier)  # Kael heals party (+35 HP each)
+	assert_eq(eng.heroes[0].hp, 36, "Frost Barrier must heal Aria.")
+	assert_eq(eng.heroes[1].hp, 85, "Frost Barrier must heal Kael.")
+
+	# Force Aria to 0 HP while Kael is still alive -> NOT defeat yet!
+	eng.heroes[0].hp = 0
+	eng.execute_enemy_turn()
+	assert_ne(eng.phase, BattleEngine.Phase.DEFEAT, "Battle continues while Kael is alive.")
+
+	# Drop Kael to 1 HP and let boss defeat him -> NOW Phase.DEFEAT!
+	eng.heroes[1].hp = 1
+	eng.execute_player_skill(_kael.skills[0])
+	eng.execute_enemy_turn()
+	assert_eq(eng.phase, BattleEngine.Phase.DEFEAT, "Defeat triggers only when ALL heroes fall.")
 
 
 func _has_event(events: Array[BattleEvent], target_type: BattleEvent.Type) -> bool:

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://core/data/unit_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/data/skill_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/skills/basic_strike.tres" id="3"]
+[ext_resource type="Resource" path="res://data/skills/frost_lance.tres" id="4"]
+[ext_resource type="Resource" path="res://data/skills/glacial_nova.tres" id="5"]
+[ext_resource type="Resource" path="res://data/skills/frost_barrier.tres" id="6"]
+
+[resource]
+script = ExtResource("1")
+id = "hero_kael"
+display_name = "Kael"
+max_hp = 95
+max_mp = 42
+attack = 20
+defense = 8
+speed = 13
+is_player = true
+sprite_sheet_path = "res://assets/sprites/hero_kael_idle.png"
+max_shields = 0
+weaknesses = Array[int]([])
+skills = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6")])

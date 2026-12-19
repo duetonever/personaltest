@@ -27,8 +27,10 @@ const SHEET_DIR_VECS: Array[Vector2] = [
 var _layers: SceneLayers25D
 var _npcs: Array[NpcActor25D] = []
 var _pickups: Array[WorldPickup25D] = []
+var _portals: Array[WorldPortal25D] = []
 var _nearest_npc: NpcActor25D
 var _nearest_pickup: WorldPickup25D
+var _nearest_portal: WorldPortal25D
 var _dir_idx: int = 3
 var _anim_frame: int = 0
 var _anim_timer: float = 0.0
@@ -52,11 +54,13 @@ func bind_world(
 	layers: SceneLayers25D,
 	npcs: Array[NpcActor25D],
 	depth_tex: Texture2D,
-	pickups: Array[WorldPickup25D] = []
+	pickups: Array[WorldPickup25D] = [],
+	portals: Array[WorldPortal25D] = []
 ) -> void:
 	_layers = layers
 	_npcs = npcs
 	_pickups = pickups
+	_portals = portals
 	var mat := _sprite.material as ShaderMaterial
 	if mat != null and depth_tex != null:
 		mat.set_shader_parameter("depth_map", depth_tex)
@@ -83,6 +87,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			_has_target = false
 			_face_towards(_nearest_pickup.position)
 			_nearest_pickup.trigger_interact()
+			get_viewport().set_input_as_handled()
+			return
+		if _nearest_portal != null:
+			_has_target = false
+			_face_towards(_nearest_portal.position)
+			_nearest_portal.trigger_interact()
 			get_viewport().set_input_as_handled()
 			return
 	if event is InputEventMouseButton:
@@ -195,6 +205,10 @@ func _advance_anim(delta: float, is_running: bool) -> void:
 	if _anim_timer >= frame_dur:
 		_anim_timer -= frame_dur
 		_anim_frame = (_anim_frame + 1) % 8
+		if _moving and (_anim_frame == 1 or _anim_frame == 5):
+			var audio_mgr: Node = get_node_or_null("/root/AudioManager")
+			if audio_mgr != null and audio_mgr.has_method("play_sfx"):
+				audio_mgr.call("play_sfx", "step")
 	_update_sprite_frame()
 
 
@@ -270,11 +284,14 @@ func _hide_all_prompts() -> void:
 		npc.set_prompt_visible(false)
 	for pickup in _pickups:
 		pickup.set_prompt_visible(false)
+	for portal in _portals:
+		portal.set_prompt_visible(false)
 
 
 func _refresh_nearest_npc() -> void:
 	var best_npc: NpcActor25D = null
 	var best_pickup: WorldPickup25D = null
+	var best_portal: WorldPortal25D = null
 	var best_dist: float = INF
 	for npc in _npcs:
 		var d: float = position.distance_to(npc.position)
@@ -282,18 +299,30 @@ func _refresh_nearest_npc() -> void:
 			best_dist = d
 			best_npc = npc
 			best_pickup = null
+			best_portal = null
 	for pickup in _pickups:
 		var d: float = position.distance_to(pickup.position)
 		if d <= pickup.interact_radius and d < best_dist:
 			best_dist = d
 			best_npc = null
 			best_pickup = pickup
+			best_portal = null
+	for portal in _portals:
+		var d: float = position.distance_to(portal.position)
+		if d <= portal.interact_radius and d < best_dist:
+			best_dist = d
+			best_npc = null
+			best_pickup = null
+			best_portal = portal
 	_nearest_npc = best_npc
 	_nearest_pickup = best_pickup
+	_nearest_portal = best_portal
 	for npc in _npcs:
 		npc.set_prompt_visible(npc == _nearest_npc and not GameState.input_locked)
 	for pickup in _pickups:
 		pickup.set_prompt_visible(pickup == _nearest_pickup and not GameState.input_locked)
+	for portal in _portals:
+		portal.set_prompt_visible(portal == _nearest_portal and not GameState.input_locked)
 
 
 func _face_towards(target_pos: Vector2) -> void:

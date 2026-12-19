@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/data/skill_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "frost_barrier"
+display_name = "Frost Barrier"
+description = "Weave soothing frost mist restoring 35 HP to all living allies (6 MP)."
+kind = 2
+element = 2
+is_aoe = true
+mp_cost = 6
+power_multiplier = 0.0
+flat_bonus = 35
+shield_damage = 0
+vfx_color = Color(0.55, 0.94, 0.88, 1)

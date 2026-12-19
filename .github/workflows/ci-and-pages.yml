@@ -1,0 +1,153 @@
+name: Verify & Deploy WebGL 2 to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: "4.7.1-stable"
+  GODOT_TEMPLATE_DIR: "4.7.1.stable"
+
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install gdtoolkit
+        run: python -m pip install --upgrade pip gdtoolkit
+
+      - name: Gate 1 — GDScript Static Lint (gdlint)
+        run: |
+          mapfile -t GD_FILES < <(find godot_project/core godot_project/scenes godot_project/tests -type f -name '*.gd' | sort)
+          if [ "${#GD_FILES[@]}" -eq 0 ]; then
+            echo "No GDScript files found to lint."
+            exit 1
+          fi
+          echo "Linting ${#GD_FILES[@]} GDScript files..."
+          gdlint "${GD_FILES[@]}"
+
+      - name: Cache Godot ${{ env.GODOT_VERSION }} binary and export templates
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/godot/${{ env.GODOT_VERSION }}
+            ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
+          key: godot-linux-${{ env.GODOT_VERSION }}-v1
+
+      - name: Download Godot ${{ env.GODOT_VERSION }} and export templates
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          GODOT_CACHE_DIR="$HOME/.cache/godot/${GODOT_VERSION}"
+          TPL_ROOT="$HOME/.local/share/godot/export_templates"
+          mkdir -p "$GODOT_CACHE_DIR" "$TPL_ROOT"
+
+          BIN_ZIP="/tmp/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          TPL_TPZ="/tmp/Godot_v${GODOT_VERSION}_export_templates.tpz"
+
+          curl -fSL -o "$BIN_ZIP" \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -oq "$BIN_ZIP" -d "$GODOT_CACHE_DIR"
+          chmod +x "$GODOT_CACHE_DIR/Godot_v${GODOT_VERSION}_linux.x86_64"
+          rm -f "$BIN_ZIP"
+
+          curl -fSL -o "$TPL_TPZ" \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          rm -rf /tmp/godot_tpl "$TPL_ROOT/${GODOT_TEMPLATE_DIR}"
+          unzip -oq "$TPL_TPZ" -d /tmp/godot_tpl
+          mv /tmp/godot_tpl/templates "$TPL_ROOT/${GODOT_TEMPLATE_DIR}"
+          rm -rf /tmp/godot_tpl "$TPL_TPZ"
+
+      - name: Expose Godot binary on PATH
+        run: |
+          GODOT_BIN="$HOME/.cache/godot/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64"
+          chmod +x "$GODOT_BIN"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
+          "$GODOT_BIN" --version
+
+      - name: Gate 2 — Godot Headless Import
+        run: |
+          set -euo pipefail
+          LOG="/tmp/godot_import.log"
+          "$GODOT_BIN" --headless --path godot_project --import 2>&1 | tee "$LOG"
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed loading resource|ERROR:.*res://(core|scenes|tests|shaders)' "$LOG"; then
+            echo "Gate 2 FAILED: Godot headless import detected errors."
+            exit 1
+          fi
+
+      - name: Gate 3 — Full Project Script Compile & Load Validation
+        run: |
+          set -euo pipefail
+          LOG="/tmp/godot_validate.log"
+          "$GODOT_BIN" --headless --path godot_project --script res://core/dev/validate_project.gd 2>&1 | tee "$LOG"
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Compile Error:|VALIDATION_FAILED' "$LOG"; then
+            echo "Gate 3 FAILED: validate_project.gd detected errors."
+            exit 1
+          fi
+
+      - name: Gate 4 — GUT Headless Unit Tests
+        run: |
+          set -euo pipefail
+          LOG="/tmp/godot_gut.log"
+          "$GODOT_BIN" --headless --path godot_project -s addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit 2>&1 | tee "$LOG"
+          if grep -Eq 'Failing asserts:[[:space:]]*[1-9]|SCRIPT ERROR:|Parse Error:' "$LOG"; then
+            echo "Gate 4 FAILED: GUT unit tests reported failures."
+            exit 1
+          fi
+
+      - name: Export Single-Threaded WebGL 2 Build
+        run: |
+          set -euo pipefail
+          mkdir -p web/dist
+          "$GODOT_BIN" --headless --path godot_project --export-release "Web" "$PWD/web/dist/index.html"
+          touch web/dist/.nojekyll
+
+      - name: Verify Non-Empty WebGL 2 Artifacts
+        run: |
+          set -euo pipefail
+          for f in index.html index.wasm index.pck index.js; do
+            if [ ! -s "web/dist/$f" ]; then
+              echo "Missing or empty WebGL 2 export artifact: web/dist/$f"
+              exit 1
+            fi
+          done
+          ls -lh web/dist/
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+  deploy-pages:
+    needs: verify-and-build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

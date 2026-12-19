@@ -1,9 +1,12 @@
 extends GutTest
 
 ## Headless GUT contract tests verifying Pixel Barista V2.0 Walk SDF, Depth X-Ray,
-## Water SDF, Town scene instantiation, NPC facing, hidden Maple Cache pickup, and dialogue parsing.
+## Water SDF, Town & Hearth Inn scene instantiation, Town<->Inn portals, NPC facing,
+## hidden Maple Cache pickup, storybook UI theme, and dialogue parsing.
 
 const TOWN_SCENE: PackedScene = preload("res://scenes/world/town.tscn")
+const INN_SCENE: PackedScene = preload("res://scenes/world/inn.tscn")
+const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
 const DIALOGUE_BOX_SCENE: PackedScene = preload("res://scenes/ui/dialogue_box.tscn")
 const STORYBOOK_THEME: Theme = preload("res://assets/ui/storybook_theme.tres")
 
@@ -21,6 +24,7 @@ func before_each() -> void:
 func test_walk_sdf_detects_continuous_field_and_spawn_valid() -> void:
 	assert_true(_layers.is_walk_sdf(), "walk_sdf.png must be recognized as continuous V2.0 SDF.")
 	assert_true(_layers.is_walkable(Vector2(210.0, 212.0)), "Player spawn in plaza must be walkable.")
+	assert_true(_layers.is_walkable(Vector2(204.0, 170.0)), "Inn doorway plaza step must be walkable.")
 	assert_true(_layers.is_walkable(Vector2(482.0, 188.0)), "Boss sanctuary must be walkable.")
 	assert_true(_layers.is_walkable(Vector2(244.0, 222.0)), "Maple canopy cache spot must be walkable.")
 	assert_false(_layers.is_walkable(Vector2(560.0, 72.0)), "Waterfall cliff must NOT be walkable.")
@@ -61,12 +65,15 @@ func test_town_scene_instantiates_and_binds_actors_and_ambient_vfx() -> void:
 	var elder: NpcActor25D = town.get_node_or_null("Actors/ElderRowan") as NpcActor25D
 	var sentinel: NpcActor25D = town.get_node_or_null("Actors/IronhornSentinel") as NpcActor25D
 	var cache: WorldPickup25D = town.get_node_or_null("Actors/MapleCache") as WorldPickup25D
+	var inn_portal: WorldPortal25D = town.get_node_or_null("Actors/InnDoorPortal") as WorldPortal25D
 	var leaves: CPUParticles2D = town.get_node_or_null("AmbientVFX/MapleLeaves") as CPUParticles2D
 	var glows: Node2D = town.get_node_or_null("AmbientVFX/LanternGlows") as Node2D
 
 	assert_not_null(elder, "ElderRowan NPC must exist in town.tscn.")
 	assert_not_null(sentinel, "IronhornSentinel NPC must exist in town.tscn.")
 	assert_not_null(cache, "MapleCache pickup must exist in town.tscn.")
+	assert_not_null(inn_portal, "InnDoorPortal must exist in town.tscn.")
+	assert_eq(inn_portal.target_scene_id, "inn", "InnDoorPortal must target inn scene.")
 	assert_not_null(leaves, "Drifting MapleLeaves CPUParticles2D must exist.")
 	assert_true(leaves.emitting, "MapleLeaves CPUParticles2D must be emitting.")
 	assert_not_null(glows, "LanternGlows container must exist.")
@@ -100,12 +107,72 @@ func test_town_scene_instantiates_and_binds_actors_and_ambient_vfx() -> void:
 		assert_not_null(shadow_mat, "%s ContactShadow must use depth occlude ShaderMaterial." % actor.name)
 		assert_not_null(shadow_mat.get_shader_parameter("depth_map"), "%s shadow must bind depth_map." % actor.name)
 
-	# Compact Town HUD with unified storybook theme (clear of inn roof ridge)
+	# Compact Dual-Hero Town HUD with unified storybook theme (clear of inn roof ridge)
 	var status_panel: PanelContainer = town.get_node("TownHUD/StatusPanel") as PanelContainer
 	assert_eq(status_panel.theme, STORYBOOK_THEME, "TownHUD StatusPanel must use storybook_theme.tres.")
-	assert_lte(status_panel.offset_right, 160.0, "StatusPanel must stay compact and clear of inn roof ridge.")
-	assert_not_null(town.get_node_or_null("TownHUD/StatusPanel/VBox/BarsRow/HPBar"), "Compact HUD must show HPBar.")
-	assert_not_null(town.get_node_or_null("TownHUD/StatusPanel/VBox/BarsRow/MPBar"), "Compact HUD must show MPBar.")
+	assert_lte(status_panel.offset_right, 164.0, "StatusPanel must stay compact and clear of inn roof ridge.")
+	assert_not_null(town.get_node_or_null("TownHUD/StatusPanel/VBox/AriaRow/HPBar"), "HUD must show Aria HPBar.")
+	assert_not_null(town.get_node_or_null("TownHUD/StatusPanel/VBox/KaelRow/HPBar"), "HUD must show Kael HPBar.")
+
+
+func test_inn_scene_instantiates_and_wires_portals_and_vfx() -> void:
+	assert_not_null(INN_SCENE, "inn.tscn must load cleanly.")
+	var inn: Node2D = INN_SCENE.instantiate() as Node2D
+	assert_not_null(inn, "inn.tscn must instantiate as Node2D.")
+	add_child_autofree(inn)
+
+	var inn_layers: SceneLayers25D = inn.get_node_or_null("SceneLayers25D") as SceneLayers25D
+	var keeper: NpcActor25D = inn.get_node_or_null("Actors/Innkeeper") as NpcActor25D
+	var bed: WorldPortal25D = inn.get_node_or_null("Actors/RestBed") as WorldPortal25D
+	var exit_portal: WorldPortal25D = inn.get_node_or_null("Actors/ExitPortal") as WorldPortal25D
+	var embers: CPUParticles2D = inn.get_node_or_null("AmbientVFX/HearthEmbers") as CPUParticles2D
+	var hearth_glow: Sprite2D = inn.get_node_or_null("AmbientVFX/HearthGlow") as Sprite2D
+
+	assert_not_null(inn_layers, "Inn must contain SceneLayers25D.")
+	assert_not_null(keeper, "Inn must contain Innkeeper NPC.")
+	assert_eq(keeper.dialogue_title, "innkeeper_shop", "Innkeeper must trigger innkeeper_shop.")
+	assert_not_null(bed, "Inn must contain RestBed trigger.")
+	assert_eq(bed.dialogue_title, "inn_bed_rest", "RestBed must trigger inn_bed_rest.")
+	assert_not_null(exit_portal, "Inn must contain ExitPortal.")
+	assert_eq(exit_portal.target_scene_id, "town", "ExitPortal must return to town.")
+	assert_not_null(embers, "Inn must contain HearthEmbers CPUParticles2D.")
+	assert_true(embers.emitting, "HearthEmbers must be emitting.")
+	assert_not_null(hearth_glow, "Inn must contain HearthGlow Sprite2D.")
+	assert_true(hearth_glow.texture is GradientTexture2D, "HearthGlow must use GradientTexture2D.")
+
+	if inn_layers.walk_texture != null:
+		assert_true(inn_layers.is_walk_sdf(), "Inn walk_sdf.png must be recognized as continuous V2.0 SDF.")
+		assert_true(inn_layers.is_walkable(Vector2(196.0, 260.0)), "Inn player spawn must be walkable.")
+		assert_true(inn_layers.is_walkable(Vector2(248.0, 202.0)), "Inn counter interact spot must be walkable.")
+		assert_true(inn_layers.is_walkable(Vector2(476.0, 196.0)), "Inn bed spot must be walkable.")
+	if inn_layers.depth_texture != null:
+		var d_img: Image = inn_layers.depth_texture.get_image()
+		assert_not_null(d_img, "Inn depth_v2.png must provide a readable Image.")
+		assert_eq(d_img.get_width(), 640, "Inn depth_v2.png width must be 640.")
+		assert_eq(d_img.get_height(), 360, "Inn depth_v2.png height must be 360.")
+
+
+func test_town_and_inn_portals_emit_scene_change_requested() -> void:
+	watch_signals(EventBus)
+	var town: Node2D = TOWN_SCENE.instantiate() as Node2D
+	add_child_autofree(town)
+	var inn_door: WorldPortal25D = town.get_node("Actors/InnDoorPortal") as WorldPortal25D
+	inn_door.trigger_interact()
+	assert_signal_emitted_with_parameters(
+		EventBus,
+		"scene_change_requested",
+		["inn", inn_door.target_spawn_pos]
+	)
+
+	var inn: Node2D = INN_SCENE.instantiate() as Node2D
+	add_child_autofree(inn)
+	var exit_door: WorldPortal25D = inn.get_node("Actors/ExitPortal") as WorldPortal25D
+	exit_door.trigger_interact()
+	assert_signal_emitted_with_parameters(
+		EventBus,
+		"scene_change_requested",
+		["town", exit_door.target_spawn_pos]
+	)
 
 
 func test_bridge_visual_grounding_keeps_sort_depth_and_gentle_lift() -> void:
@@ -158,6 +225,8 @@ func test_npc_dynamic_facing_maps_iso8_directions() -> void:
 
 
 func test_maple_cache_discovery_grants_tonic_once_without_double_claim() -> void:
+	var save_mgr: Node = get_node_or_null("/root/SaveManager")
+	var had_save: bool = save_mgr != null and bool(save_mgr.call("has_save"))
 	WorldPickup25D.reset_claimed_state()
 	var prev_tonics: int = GameState.tonic_count
 	var town: Node2D = TOWN_SCENE.instantiate() as Node2D
@@ -174,6 +243,8 @@ func test_maple_cache_discovery_grants_tonic_once_without_double_claim() -> void
 
 	GameState.tonic_count = prev_tonics
 	WorldPickup25D.reset_claimed_state()
+	if not had_save and save_mgr != null and save_mgr.has_method("delete_save"):
+		save_mgr.call("delete_save")
 
 
 func test_mossbrook_dialogue_resource_parses_all_titles_cleanly() -> void:
@@ -184,6 +255,33 @@ func test_mossbrook_dialogue_resource_parses_all_titles_cleanly() -> void:
 	assert_not_null(res, "mossbrook.dialogue must parse into a valid DialogueResource.")
 	assert_false(res.lines.is_empty(), "Parsed dialogue must contain lines.")
 	assert_true(res.cues.has("elder_rowan"), "Dialogue must define elder_rowan cue.")
+	assert_true(res.cues.has("innkeeper_shop"), "Dialogue must define innkeeper_shop cue.")
+	assert_true(res.cues.has("inn_bed_rest"), "Dialogue must define inn_bed_rest cue.")
 	assert_true(res.cues.has("ironhorn_sentinel"), "Dialogue must define ironhorn_sentinel cue.")
 	assert_true(res.cues.has("maple_cache_found"), "Dialogue must define maple_cache_found cue.")
 	assert_true(res.cues.has("maple_cache_empty"), "Dialogue must define maple_cache_empty cue.")
+
+
+func test_main_start_overlay_has_continue_and_new_game_buttons() -> void:
+	var save_mgr: Node = get_node_or_null("/root/SaveManager")
+	var had_save: bool = save_mgr != null and bool(save_mgr.call("has_save"))
+	if not had_save and save_mgr != null:
+		save_mgr.call("save_game")
+
+	var main_node: Node = MAIN_SCENE.instantiate()
+	add_child_autofree(main_node)
+	var cont_btn: Button = main_node.get_node_or_null(
+		"GlobalUI/StartOverlay/CenterBox/TitleCard/Margin/VBox/ContinueButton"
+	) as Button
+	var new_btn: Button = main_node.get_node_or_null(
+		"GlobalUI/StartOverlay/CenterBox/TitleCard/Margin/VBox/NewGameButton"
+	) as Button
+	assert_not_null(cont_btn, "Main StartOverlay must expose ContinueButton.")
+	assert_not_null(new_btn, "Main StartOverlay must expose NewGameButton.")
+	if save_mgr != null:
+		assert_true(cont_btn.visible, "ContinueButton must be visible when save exists.")
+	assert_true(new_btn.visible, "NewGameButton must be visible.")
+
+	if not had_save and save_mgr != null and save_mgr.has_method("delete_save"):
+		save_mgr.call("delete_save")
+	GameState.input_locked = false

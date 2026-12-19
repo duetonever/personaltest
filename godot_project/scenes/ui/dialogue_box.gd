@@ -11,6 +11,7 @@ var _current_line: DialogueLine
 var _is_open: bool = false
 var _typing: bool = false
 var _char_accum: float = 0.0
+var _last_blip_char: int = -1
 var _awaiting_choice: bool = false
 var _choice_buttons: Array[Button] = []
 var _choice_texts: Array[String] = []
@@ -63,6 +64,9 @@ func _process(delta: float) -> void:
 		_finish_typing()
 	else:
 		_body_label.visible_characters = target_chars
+		if target_chars > _last_blip_char + 2:
+			_last_blip_char = target_chars
+			_play_sfx("blip")
 
 
 func _input(event: InputEvent) -> void:
@@ -103,7 +107,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func _advance_to(line_key: String) -> void:
 	_clear_choices()
 	_awaiting_choice = false
-	var next_line: DialogueLine = await DialogueManager.get_next_dialogue_line(_resource, line_key, [GameState])
+	var states: Array = [GameState]
+	var save_mgr: Node = get_node_or_null("/root/SaveManager")
+	if save_mgr != null:
+		states.append(save_mgr)
+	var next_line: DialogueLine = await DialogueManager.get_next_dialogue_line(_resource, line_key, states)
 	if not is_inside_tree() or not _is_open:
 		return
 	if next_line == null:
@@ -115,6 +123,7 @@ func _advance_to(line_key: String) -> void:
 	_body_label.text = next_line.text
 	_body_label.visible_characters = 0
 	_char_accum = 0.0
+	_last_blip_char = -1
 	_typing = true
 	_hint_label.text = "[E / Enter] ..."
 
@@ -177,7 +186,14 @@ func _on_choice_selected(next_id: String) -> void:
 	if not _awaiting_choice:
 		return
 	_awaiting_choice = false
+	_play_sfx("ui")
 	_advance_to(next_id)
+
+
+func _play_sfx(sfx_name: String) -> void:
+	var audio_mgr: Node = get_node_or_null("/root/AudioManager")
+	if audio_mgr != null and audio_mgr.has_method("play_sfx"):
+		audio_mgr.call("play_sfx", sfx_name)
 
 
 func _clear_choices() -> void:
